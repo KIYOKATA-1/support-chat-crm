@@ -23,11 +23,13 @@ def get_session() -> Iterator[Session]:
 DatabaseSession = Annotated[Session, Depends(get_session)]
 
 
-def require_conversation(session: Session, conversation_id: int) -> None:
+def require_conversation(session: Session, conversation_id: int) -> Conversation:
     conversation = session.get(Conversation, conversation_id)
-    if session.get(Conversation, conversation_id) is None:
+
+    if conversation is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
+    return conversation
 
 @router.post(
     "", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED
@@ -39,7 +41,7 @@ def create_conversation(session: DatabaseSession) -> Conversation:
     return conversation
 
 
-@router.get("/id", response_model=ConversationResponse)
+@router.get("/{id}", response_model=ConversationResponse)
 def get_conversation(id: int, session: DatabaseSession) -> Conversation:
     return require_conversation(session, id)
 
