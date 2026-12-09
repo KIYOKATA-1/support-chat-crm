@@ -24,6 +24,7 @@ DatabaseSession = Annotated[Session, Depends(get_session)]
 
 
 def require_conversation(session: Session, conversation_id: int) -> None:
+    conversation = session.get(Conversation, conversation_id)
     if session.get(Conversation, conversation_id) is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
@@ -37,6 +38,18 @@ def create_conversation(session: DatabaseSession) -> Conversation:
         session.add(conversation)
     return conversation
 
+
+@router.get("/id", response_model=ConversationResponse)
+def get_conversation(id: int, session: DatabaseSession) -> Conversation:
+    return require_conversation(session, id)
+
+@router.get("", response_model=list[ConversationResponse])
+def list_conversations(session: DatabaseSession) -> list[Conversation]:
+    statement = select(Conversation).order_by(
+        Conversation.created_at.desc(),
+        Conversation.id.desc(),
+    )
+    return list(session.scalars(statement))
 
 @router.post(
     "/{id}/messages",
@@ -63,3 +76,5 @@ def list_messages(id: int, session: DatabaseSession) -> list[Message]:
         .order_by(Message.created_at, Message.id)
     )
     return list(session.scalars(statement))
+
+
