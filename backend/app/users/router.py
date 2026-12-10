@@ -4,7 +4,7 @@ from ..auth.dependencies import require_manager, verify_request
 from ..db import DatabaseSession
 from . import service
 from .models import User
-from .schemas import ClientCreate, ClientResponse
+from .schemas import ClientCreate, ClientResponse, ClientUpdate
 
 
 router = APIRouter(
@@ -30,6 +30,20 @@ def create_client(body: ClientCreate, db: DatabaseSession) -> User:
         return service.create_client(db, body.username, body.password.get_secret_value())
     except service.InvalidClient as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except service.UsernameTaken as exc:
+        raise HTTPException(status_code=409, detail="Username already exists") from exc
+
+
+@router.patch(
+    "/{user_id}",
+    response_model=ClientResponse,
+    dependencies=[Depends(verify_request)],
+)
+def update_client(user_id: int, body: ClientUpdate, db: DatabaseSession) -> User:
+    try:
+        return service.update_client(db, user_id, body.username)
+    except service.ClientNotFound as exc:
+        raise HTTPException(status_code=404, detail="Client not found") from exc
     except service.UsernameTaken as exc:
         raise HTTPException(status_code=409, detail="Username already exists") from exc
 

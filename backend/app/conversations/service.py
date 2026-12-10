@@ -21,6 +21,17 @@ INTENT_REPLIES: dict[str, str] = {
 }
 
 
+GREETINGS = {
+    "здравствуйте",
+    "здраствуйте",
+    "здравствуй",
+    "привет",
+    "добрый день",
+    "доброе утро",
+    "добрый вечер",
+}
+
+
 class ConversationNotFound(Exception):
     pass
 
@@ -70,16 +81,20 @@ def list_messages(session: Session, conversation_id: int, user_id: int) -> list[
 def create_message(
     session: Session, conversation_id: int, user_id: int, content: str
 ) -> list[Message]:
-    # Authentication started the transaction on this session. Hold the lock
-    # through commit so ownership and the active ticket cannot change mid-send.
     require_conversation(session, conversation_id, user_id, lock=True)
-    intent = predict_intent(content)
 
-    if intent == "manager":
-        ticket = get_or_create_ticket(session, conversation_id, content)
-        reply = f"Заявка №{ticket.id} для менеджера зарегистрирована."
+    normalized = content.casefold().strip(" \t\r\n!.,?…")
+
+    if normalized in GREETINGS:
+        reply = "Здравствуйте! Чем могу помочь?"
     else:
-        reply = INTENT_REPLIES.get(intent, INTENT_REPLIES["other"])
+        intent = predict_intent(content)
+
+        if intent == "manager":
+            ticket = get_or_create_ticket(session, conversation_id, content)
+            reply = f"Заявка №{ticket.id} для менеджера зарегистрирована."
+        else:
+            reply = INTENT_REPLIES.get(intent, INTENT_REPLIES["other"])
 
     messages = [
         Message(conversation_id=conversation_id, role="user", content=content),

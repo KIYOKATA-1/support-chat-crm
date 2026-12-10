@@ -1,4 +1,4 @@
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -47,6 +47,28 @@ def create_client(db: Session, username: str, password: str) -> User:
     except IntegrityError as exc:
         db.rollback()
         raise UsernameTaken from exc
+
+    return client
+
+
+def update_client(db: Session, user_id: int, username: str) -> User:
+    statement = (
+        update(User)
+        .where(User.id == user_id, User.role_id == CLIENT_ROLE_ID)
+        .values(username=username)
+        .returning(User)
+    )
+
+    try:
+        client = db.scalar(statement)
+        if client is None:
+            raise ClientNotFound
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(exc.orig, "sqlstate", None) == "23505":
+            raise UsernameTaken from exc
+        raise
 
     return client
 
