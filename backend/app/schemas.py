@@ -25,3 +25,13 @@ class MessageResponse(BaseModel):
     role: Literal["user", "assistant"]
     content: str
     created_at: datetime
+
+
+class TicketResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    conversation_id: int
+    request_text: str
+    status: Literal["new", "in_progress", "closed"]
+    created_at: datetime

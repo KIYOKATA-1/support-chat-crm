@@ -5,6 +5,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .conversations import router as conversations_router
 from .db import engine
+from .manager_auth import router as manager_auth_router
+from .tickets import router as tickets_router
 
 app = FastAPI(title="Miracle")
 app.add_middleware(
@@ -14,6 +16,8 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(conversations_router)
+app.include_router(manager_auth_router)
+app.include_router(tickets_router)
 
 
 @app.get("/health")
