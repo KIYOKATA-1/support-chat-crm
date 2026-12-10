@@ -1,0 +1,44 @@
+.widget {
+  --chat-edge: clamp(0.75rem, 3vw, 1.5rem);
+  --chat-bottom: max(var(--chat-edge), env(safe-area-inset-bottom));
+  --trigger-height: 3rem;
+  position: fixed;
+  z-index: 10;
+  right: max(var(--chat-edge), env(safe-area-inset-right));
+  bottom: var(--chat-bottom);
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--trigger-height) + 0.75rem);
+  width: min(26rem, calc(100vw - var(--chat-edge) - max(var(--chat-edge), env(safe-area-inset-right))));
+  height: min(35rem, calc(100dvh - var(--chat-bottom) - var(--trigger-height) - 0.75rem - max(var(--chat-edge), env(safe-area-inset-top))));
+  color: #202c29;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.trigger {
+  min-height: var(--trigger-height);
+  padding: 0 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  background: #1a5847;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0.35rem 1.2rem #203b3030;
+
+  &:hover {
+    background: #153b32;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1a5847;
+    outline-offset: 3px;
+  }
+}
