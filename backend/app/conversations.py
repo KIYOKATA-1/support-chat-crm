@@ -5,9 +5,20 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.intent_classifier import predict_intent
+
 from .db import engine
 from .models import Conversation, Message
 from .schemas import ConversationResponse, MessageCreate, MessageResponse
+
+INTENT_REPLIES: dict[str, str] = {
+    "delivery": "Подскажите ваш город и удобный способ получения: курьером или самовывозом.",
+    "payment": "Уточните, пожалуйста: вы хотите узнать о способах оплаты, получить чек или сообщить о проблеме с платежом?",
+    "return": "Хотите вернуть товар или обменять его? Укажите причину, чтобы уточнить порядок действий.",
+    "order_status": "Я пока не могу проверить статус конкретного заказа. За актуальным статусом можно обратиться к менеджеру.",
+    "manager": "Понял, вы хотите связаться с менеджером.",
+    "other": "Можете уточнить вопрос? Я могу помочь с доставкой, оплатой и возвратом.",
+}
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -61,9 +72,11 @@ def list_conversations(session: DatabaseSession) -> list[Conversation]:
 def create_message(id: int, body: MessageCreate, session: DatabaseSession) -> list[Message]:
     with session.begin():
         require_conversation(session, id)
+        intent = predict_intent(body.content)
+        reply = INTENT_REPLIES.get(intent, INTENT_REPLIES["other"])
         messages = [
             Message(conversation_id=id, role="user", content=body.content),
-            Message(conversation_id=id, role="assistant", content="Сообщение получено."),
+            Message(conversation_id=id, role="assistant", content=reply)
         ]
         session.add_all(messages)
     return messages
