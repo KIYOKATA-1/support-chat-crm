@@ -7,6 +7,7 @@ from .conversations import router as conversations_router
 from .db import engine
 from .manager_auth import router as manager_auth_router
 from .tickets import router as tickets_router
+from .users import router as users_router
 
 app = FastAPI(title="Miracle")
 app.add_middleware(
@@ -18,6 +19,7 @@ app.add_middleware(
 app.include_router(conversations_router)
 app.include_router(manager_auth_router)
 app.include_router(tickets_router)
+app.include_router(users_router)
 
 
 @app.get("/health")

@@ -1,88 +1,123 @@
 from os import getenv
-from secrets import compare_digest, token_urlsafe
+from secrets import token_urlsafe
 from threading import Lock
 from time import monotonic
 from typing import Annotated
 
 from dotenv import dotenv_values
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response, status
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
+from pwdlib import PasswordHash
+from pydantic import BaseModel, Field, SecretStr
+from sqlalchemy import select
 
-from .db import env_path
+from .db import DatabaseSession, env_path
+from .models import MANAGER_ROLE_ID, User
 
+
+COOKIE_NAME = "miracle_session"
+COOKIE_PATH = "/"
+SESSION_TTL = 8 * 60 * 60
 
 config = dotenv_values(env_path, interpolate=False)
-manager_username = getenv("MANAGER_USERNAME", config.get("MANAGER_USERNAME"))
-manager_password = getenv("MANAGER_PASSWORD", config.get("MANAGER_PASSWORD"))
-secure_cookie = getenv("MANAGER_COOKIE_SECURE", config.get("MANAGER_COOKIE_SECURE")) != "0"
+secure_cookie = getenv(
+    "MANAGER_COOKIE_SECURE", config.get("MANAGER_COOKIE_SECURE")
+) != "0"
 
-COOKIE_NAME = "miracle_manager_session"
-COOKIE_PATH = "/api/manager"
-SESSION_TTL = 8 * 60 * 60
+password_hasher = PasswordHash.recommended()
+dummy_hash = password_hasher.hash(token_urlsafe(32))
+
 SessionCookie = Annotated[str | None, Cookie(alias=COOKIE_NAME)]
-
-sessions: dict[str, float] = {}
+sessions: dict[str, tuple[int, float]] = {}
 sessions_lock = Lock()
 
-router = APIRouter(prefix="/manager/auth", tags=["Manager authentication"])
+router = APIRouter(prefix="/manager/auth", tags=["Authentication"])
 
 
-class ManagerCredentials(BaseModel):
+class Credentials(BaseModel):
     username: str = Field(min_length=1, max_length=128)
-    password: str = Field(min_length=1, max_length=1024)
+    password: SecretStr
 
 
-class ManagerSession(BaseModel):
+class SessionResponse(BaseModel):
     username: str
+    role_id: int
 
 
 def verify_request(
     x_manager_request: Annotated[str | None, Header()] = None,
 ) -> None:
     if x_manager_request != "1":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+        raise HTTPException(status_code=403)
 
 
-def require_manager(response: Response, session_id: SessionCookie = None) -> str:
-    response.headers["Cache-Control"] = "no-store"
-    if manager_username and session_id:
+def require_user(
+    db: DatabaseSession,
+    response: Response,
+    session_id: SessionCookie = None,
+) -> User:
+    if session_id:
         with sessions_lock:
-            expires_at = sessions.get(session_id)
-            if expires_at is not None:
-                if expires_at > monotonic():
-                    return manager_username
+            entry = sessions.get(session_id)
+            if entry is not None and entry[1] <= monotonic():
                 sessions.pop(session_id)
+                entry = None
+
+        if entry is not None:
+            user = db.get(User, entry[0])
+            if user is not None:
+                response.headers["Cache-Control"] = "no-store"
+                return user
+
     raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Manager sign-in required",
+        status_code=401,
+        detail="Sign-in required",
         headers={"Cache-Control": "no-store"},
     )
 
 
-@router.post("/login", dependencies=[Depends(verify_request)])
-def login(
-    body: ManagerCredentials, response: Response, session_id: SessionCookie = None
-) -> ManagerSession:
-    if not manager_username or not manager_password:
+def require_manager(user: Annotated[User, Depends(require_user)]) -> User:
+    if user.role_id != MANAGER_ROLE_ID:
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Manager account is not configured",
-        )
-    username_matches = compare_digest(body.username.encode(), manager_username.encode())
-    password_matches = compare_digest(body.password.encode(), manager_password.encode())
-    if not (username_matches and password_matches):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+            status_code=403,
+            detail="Manager access required",
+            headers={"Cache-Control": "no-store"},
         )
 
-    now = monotonic()
+    return user
+
+
+@router.post("/login", dependencies=[Depends(verify_request)])
+def login(
+    body: Credentials,
+    db: DatabaseSession,
+    response: Response,
+    session_id: SessionCookie = None,
+) -> SessionResponse:
+    password = body.password.get_secret_value()
+    if not 1 <= len(password) <= 1024:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    user = db.scalar(select(User).where(User.username == body.username))
+    expected_hash = user.password_hash if user is not None else dummy_hash
+    password_matches = password_hasher.verify(password, expected_hash)
+
+    if user is None or not password_matches:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
     new_session_id = token_urlsafe(32)
+    now = monotonic()
+
     with sessions_lock:
-        for expired_id in [key for key, expiry in sessions.items() if expiry <= now]:
+        expired_ids = [
+            key for key, (_, expires_at) in sessions.items() if expires_at <= now
+        ]
+        for expired_id in expired_ids:
             sessions.pop(expired_id)
+
         if session_id:
             sessions.pop(session_id, None)
-        sessions[new_session_id] = now + SESSION_TTL
+
+        sessions[new_session_id] = (user.id, now + SESSION_TTL)
 
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
@@ -94,12 +129,15 @@ def login(
         httponly=True,
         samesite="strict",
     )
-    return ManagerSession(username=manager_username)
+
+    return SessionResponse(username=user.username, role_id=user.role_id)
 
 
 @router.get("/session")
-def current_session(username: Annotated[str, Depends(require_manager)]) -> ManagerSession:
-    return ManagerSession(username=username)
+def current_session(
+    user: Annotated[User, Depends(require_user)],
+) -> SessionResponse:
+    return SessionResponse(username=user.username, role_id=user.role_id)
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(verify_request)])
@@ -107,7 +145,12 @@ def logout(response: Response, session_id: SessionCookie = None) -> None:
     if session_id:
         with sessions_lock:
             sessions.pop(session_id, None)
+
     response.headers["Cache-Control"] = "no-store"
     response.delete_cookie(
-        COOKIE_NAME, path=COOKIE_PATH, secure=secure_cookie, httponly=True, samesite="strict"
+        COOKIE_NAME,
+        path=COOKIE_PATH,
+        secure=secure_cookie,
+        httponly=True,
+        samesite="strict",
     )
