@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import SupportChat from "./support-chat";
+import { ChatPanel } from "../chat-panel/chat-panel";
 import styles from "./chat-widget.module.scss";
 
-export default function ChatWidget({ username }: { username: string }) {
+export function ChatWidget({ username }: { username: string }) {
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -43,7 +43,7 @@ export default function ChatWidget({ username }: { username: string }) {
         aria-label="Чат поддержки"
       >
         {started && (
-          <SupportChat
+          <ChatPanel
             storageKey={`support-chat.conversation-id:client:${username}`}
             visible={open}
             onClose={close}

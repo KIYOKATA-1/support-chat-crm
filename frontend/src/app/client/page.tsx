@@ -1,7 +1,7 @@
 "use client";
 
-import Cabinet from "@/components/cabinet";
-import ChatWidget from "@/components/chat-widget";
+import { Cabinet } from "@/features/auth/components/cabinet/cabinet";
+import { ChatWidget } from "@/features/support-chat/components/chat-widget/chat-widget";
 
 export default function ClientPage() {
   return (

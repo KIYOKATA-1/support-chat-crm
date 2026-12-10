@@ -1,19 +1,8 @@
-"use client";
+import { useEffect, useState } from "react";
+import { readSession, signOut, type RoleId, type Session } from "../auth-api";
+import { announceSessionChange, cabinetPath, openSessionChannel } from "../session-navigation";
 
-import { useEffect, useState, type ReactNode } from "react";
-import {
-  announceSessionChange, cabinetPath, openSessionChannel, readSession, signOut,
-  type RoleId, type Session,
-} from "@/lib/auth";
-import styles from "../app/auth.module.scss";
-
-type Props = {
-  title: string;
-  roleId: RoleId;
-  children?: (session: Session) => ReactNode;
-};
-
-export default function Cabinet({ title, roleId, children }: Props) {
+export function useCabinetSession(roleId: RoleId) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,26 +62,5 @@ export default function Cabinet({ title, roleId, children }: Props) {
     }
   }
 
-  if (!session) {
-    return <main className={styles.page}><p role="status">Проверяем вход…</p></main>;
-  }
-
-  return (
-    <main className={styles.page}>
-      <section className={styles.card} aria-labelledby="cabinet-heading">
-        <header className={styles.header}>
-          <p>Miracle</p>
-          <h1 id="cabinet-heading">{title}</h1>
-        </header>
-        <div className={styles.content}>
-          <p>Вы вошли как <strong>{session.username}</strong>.</p>
-          <button type="button" onClick={logout} disabled={busy}>
-            {busy ? "Выходим…" : "Выйти"}
-          </button>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-        </div>
-      </section>
-      {children?.(session)}
-    </main>
-  );
+  return { session, busy, error, logout };
 }

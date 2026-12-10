@@ -1,0 +1,64 @@
+@use "../action-button";
+
+.composer {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem 0.8rem;
+  border-top: 1px solid #dce5e0;
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+
+  textarea {
+    min-width: 0;
+    resize: none;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #82968d;
+    border-radius: 0.6rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
+}
+
+.send {
+  @include action-button.action-button;
+  min-height: 2.75rem;
+  background: #1a5847;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #153b32;
+  }
+
+  &:disabled {
+    background: #e4ebe7;
+    color: #52625b;
+    cursor: default;
+  }
+}
+
+.error {
+  margin: 0;
+  color: #a12c24;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 23rem) {
+  .controls {
+    gap: 0.4rem;
+  }
+
+  .send {
+    padding-inline: 0.5rem;
+  }
+}

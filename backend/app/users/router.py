@@ -1,0 +1,46 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from ..auth.dependencies import require_manager, verify_request
+from ..db import DatabaseSession
+from . import service
+from .models import User
+from .schemas import ClientCreate, ClientResponse
+
+
+router = APIRouter(
+    prefix="/manager/users",
+    tags=["Manager users"],
+    dependencies=[Depends(require_manager)],
+)
+
+
+@router.get("", response_model=list[ClientResponse])
+def list_clients(db: DatabaseSession) -> list[User]:
+    return service.list_clients(db)
+
+
+@router.post(
+    "",
+    response_model=ClientResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(verify_request)],
+)
+def create_client(body: ClientCreate, db: DatabaseSession) -> User:
+    try:
+        return service.create_client(db, body.username, body.password.get_secret_value())
+    except service.InvalidClient as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except service.UsernameTaken as exc:
+        raise HTTPException(status_code=409, detail="Username already exists") from exc
+
+
+@router.delete(
+    "/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(verify_request)],
+)
+def delete_client(user_id: int, db: DatabaseSession) -> None:
+    try:
+        service.delete_client(db, user_id)
+    except service.ClientNotFound as exc:
+        raise HTTPException(status_code=404, detail="Client not found") from exc

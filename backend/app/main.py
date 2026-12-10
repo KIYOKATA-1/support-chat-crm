@@ -3,11 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .conversations import router as conversations_router
+from .conversations.router import router as conversations_router
 from .db import engine
-from .manager_auth import router as manager_auth_router
-from .tickets import router as tickets_router
-from .users import router as users_router
+from .auth.router import router as auth_router
+from .tickets.router import router as tickets_router
+from .users.router import router as users_router
+from .whatsapp.router import router as whatsapp_router
 
 app = FastAPI(title="Miracle")
 app.add_middleware(
@@ -17,9 +18,10 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(conversations_router)
-app.include_router(manager_auth_router)
+app.include_router(auth_router)
 app.include_router(tickets_router)
 app.include_router(users_router)
+app.include_router(whatsapp_router)
 
 
 @app.get("/health")

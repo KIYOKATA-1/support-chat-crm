@@ -1,0 +1,58 @@
+.inbox {
+  width: min(100%, 42rem);
+  padding: clamp(1rem, 5vw, 1.5rem);
+  border: 1px solid #ccd8d2;
+  border-radius: 1.25rem;
+  background: #fff;
+
+  h2 {
+    margin: 0 0 1rem;
+  }
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: grid;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ccd8d2;
+    border-radius: 0.65rem;
+    background: #f8faf8;
+    color: inherit;
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      border-color: #347d68;
+      background: #d8eee1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #347d68;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.card {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #ccd8d2;
+  border-radius: 0.65rem;
+
+  h3 {
+    margin-top: 0;
+  }
+}
+
+.message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

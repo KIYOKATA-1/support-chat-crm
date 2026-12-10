@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 
-from .conversations import DatabaseSession
-from .manager_auth import require_manager
+from ..auth.dependencies import require_manager
+from ..db import DatabaseSession
+from . import service
 from .models import Ticket
 from .schemas import TicketResponse
 
@@ -16,8 +16,4 @@ router = APIRouter(
 
 @router.get("/tickets", response_model=list[TicketResponse])
 def list_tickets(session: DatabaseSession) -> list[Ticket]:
-    statement = select(Ticket).order_by(
-        Ticket.created_at.desc(),
-        Ticket.id.desc(),
-    )
-    return list(session.scalars(statement))
+    return service.list_tickets(session)
