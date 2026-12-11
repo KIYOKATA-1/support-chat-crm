@@ -25,9 +25,23 @@ PICKUP_HANDOFF = "Условия самовывоза уточнит менед�
 
 TICKET_WORD = re.compile(r"\bзаявк\w*\b")
 TICKET_STATUS = re.compile(r"\b(?:статус\w*|номер\w*|этап\w*|что с|как там|где|есть ли|когда)\b")
-DELIVERY = re.compile(r"доставк[ау](?:\s+в\s+(.+))?", re.IGNORECASE)
+DELIVERY = re.compile(r"\b(?:доставк\w*|доставит\w*|доставля\w*|привез\w*)\b", re.IGNORECASE)
+PICKUP = re.compile(r"\b(?:самовывоз\w*|забрать (?:самому|самостоятельно))\b", re.IGNORECASE)
+RECEIVING_OPTIONS = re.compile(r"\b(?:вариант\w*|способ\w*)\s+получения\b", re.IGNORECASE)
+RECEIVING_TOPIC = re.compile(
+    r"(?:у меня\s+)?вопрос\s+(?:по|о|про|насч[её]т)\s+(?:доставк\w*|самовывоз\w*)",
+    re.IGNORECASE,
+)
+COST = re.compile(r"\b(?:стоимост\w*|стои[тм]\w*|цен[ауые]|тариф\w*|платн\w*|бесплатн\w*|обойд[её]тся)\b", re.IGNORECASE)
+DESTINATION = re.compile(
+    r"\b(?:[Вв]|[Дд]о)\s+(?:(?:город|г\.)\s+)?([А-ЯЁа-яёA-Za-z]+(?:-[А-ЯЁа-яёA-Za-z]+)*"
+    r"(?:\s+[А-ЯЁA-Z][а-яёa-z]+(?:-[а-яёa-z]+)*){0,2})"
+)
 CITY = re.compile(r"[^\W\d_]+(?:[- ][^\W\d_]+){0,2}")
-NOT_CITY = {"да", "нет", "не знаю", "доставка", "самовывоз", "оплата", "заказ", "возврат", "привет", "спасибо"}
+NOT_CITY = {
+    "да", "нет", "не знаю", "доставка", "самовывоз", "оплата", "заказ", "возврат", "привет", "спасибо",
+    "стоимость", "цена", "сколько", "город", "мой", "ваш", "наш", "какой", "пункт", "наличии", "гарантия",
+}
 
 
 def asks_ticket_status(text: str) -> bool:
@@ -35,6 +49,10 @@ def asks_ticket_status(text: str) -> bool:
     return bool(TICKET_WORD.search(normalized) and (
         TICKET_STATUS.search(normalized) or TICKET_WORD.fullmatch(normalized)
     ))
+
+
+def is_receiving_topic(text: str) -> bool:
+    return bool(RECEIVING_OPTIONS.search(text) or RECEIVING_TOPIC.fullmatch(text.strip(" .?!…")))
 
 
 def city_name(text: str) -> str | None:
@@ -47,19 +65,44 @@ def city_name(text: str) -> str | None:
     return name
 
 
-def clarify_delivery(expected: str | None, text: str) -> tuple[str, str | None] | None:
-    answer = text.strip(" .!")
-    if expected and answer.casefold() == "самовывоз":
-        return PICKUP_HANDOFF, None
-    if expected == "delivery_method":
-        delivery = DELIVERY.fullmatch(answer)
-        if delivery:
-            name = city_name(delivery[1]) if delivery[1] else None
-            if name:
-                return f"Город доставки - {name}. {DELIVERY_HANDOFF}", None
-            return CITY_QUESTION, "delivery_city"
-    elif expected == "delivery_city":
-        name = city_name(answer)
+def delivery_city(text: str) -> str | None:
+    for match in DESTINATION.finditer(text):
+        name = city_name(match[1])
         if name:
-            return f"Город доставки - {name}. {DELIVERY_HANDOFF}", None
+            return name
     return None
+
+
+def delivery_reply(text: str, previous: str = "") -> tuple[str, str | None]:
+    method = None
+    city = None
+    wants_cost = False
+    turns = [*previous.splitlines(), text]
+    for index, turn in enumerate(turns):
+        shipping = bool(DELIVERY.search(turn))
+        pickup = bool(PICKUP.search(turn))
+        if shipping != pickup:
+            method = "delivery" if shipping else "pickup"
+        city = delivery_city(turn) or (city_name(turn) if index else None) or city
+        wants_cost = wants_cost or bool(COST.search(turn))
+
+    if method is None:
+        return DELIVERY_QUESTION, "delivery_method"
+    if method == "pickup":
+        if wants_cost:
+            return "Стоимость самовывоза уточнит менеджер. Хотите передать ему вопрос?", None
+        return PICKUP_HANDOFF, None
+    if city is None:
+        return CITY_QUESTION, "delivery_city"
+    if wants_cost:
+        # A city supplied on its own is often in the nominative case.
+        city = city[0].upper() + city[1:]
+        ending = {"а": "у", "я": "ю"}.get(city[-1])
+        destination = city[:-1] + ending if ending else city
+        return f"Стоимость доставки в {destination} уточнит менеджер. Хотите передать ему вопрос?", None
+    return f"Город доставки — {city}. {DELIVERY_HANDOFF}", None
+
+
+def is_delivery_followup(text: str) -> bool:
+    return bool(DELIVERY.search(text) or PICKUP.search(text) or COST.search(text) or delivery_city(text)
+                or ("?" not in text and city_name(text)))

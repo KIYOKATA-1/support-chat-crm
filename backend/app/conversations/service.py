@@ -7,8 +7,8 @@ from ..products.models import Product
 from ..tickets.service import find_active_ticket, get_or_create_ticket
 from ..users.models import CLIENT_ROLE_ID, User
 from .dialogue import (
-    BOT_UNAVAILABLE, DELIVERY_HANDOFF, DELIVERY_QUESTION, GREETING_REPLY, GREETINGS, INTENT_REPLIES,
-    asks_ticket_status, clarify_delivery,
+    BOT_UNAVAILABLE, GREETING_REPLY, GREETINGS, INTENT_REPLIES,
+    asks_ticket_status, delivery_reply, is_delivery_followup, is_receiving_topic,
 )
 from .intent_classifier import predict_intent
 from .models import Conversation, Message
@@ -110,15 +110,14 @@ def bot_reply(content: str, history: list[Message]) -> tuple[str, str | None]:
         return GREETING_REPLY, None
 
     expected = history[0].expected_reply if history else None
-    clarification = clarify_delivery(expected, content)
-    if clarification is not None:
-        return clarification
+    previous = handoff_question(history, "") if expected else ""
+    if expected and is_delivery_followup(content):
+        return delivery_reply(content, previous)
 
     try:
         intent = predict_intent(content)
-        if intent == "delivery":
-            return ((DELIVERY_HANDOFF, None) if expected
-                    else (DELIVERY_QUESTION, "delivery_method"))
+        if intent == "delivery" or (intent == "other" and is_receiving_topic(content)):
+            return delivery_reply(content, previous)
         return INTENT_REPLIES[intent], None
     except Exception:
         logger.exception("RuBERT intent classification failed")
