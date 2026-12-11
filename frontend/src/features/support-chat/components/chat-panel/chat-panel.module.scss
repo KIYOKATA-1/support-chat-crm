@@ -12,10 +12,20 @@
 }
 
 .context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
   margin: 0.15rem 0 0;
   color: var(--accent-soft);
   font-size: 0.85rem;
   overflow-wrap: anywhere;
+
+  button {
+    @include ui.control;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.75rem;
+  }
 }
 
 .header {

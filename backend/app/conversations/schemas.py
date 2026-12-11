@@ -13,6 +13,7 @@ class ConversationResponse(BaseModel):
 
     id: int
     product_id: int | None
+    is_primary: bool
     created_at: datetime
 
 
@@ -22,11 +23,16 @@ class MessageCreate(BaseModel):
     ]
 
 
+class ClientMessageCreate(MessageCreate):
+    product_id: Annotated[int, Field(strict=True, gt=0)] | None = None
+
+
 class MessageResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     conversation_id: int
+    product_id: int | None
     role: Literal["user", "assistant", "manager"]
     content: str
     created_at: datetime

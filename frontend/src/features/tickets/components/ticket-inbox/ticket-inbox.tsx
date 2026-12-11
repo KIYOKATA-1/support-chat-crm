@@ -70,6 +70,8 @@ function TicketCard({ id, onUpdate }: { id: number; onUpdate: (ticket: Ticket) =
         <TicketStatus status={ticket.status} />
       </div>
       <dl className={styles.product}>
+        <dt>Клиент</dt>
+        <dd>{ticket.client?.username ?? "Аккаунт недоступен"}</dd>
         <dt>Мотоцикл</dt>
         <dd>{ticket.product ? `${ticket.product.name} (${ticket.product.sku})` : "Не выбран"}</dd>
       </dl>

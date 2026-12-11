@@ -1,18 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import { ChatPanel } from "../chat-panel/chat-panel";
 import styles from "./chat-widget.module.scss";
 
 type Props = {
-  username: string;
   product: { id: number; name: string } | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onResetProduct: () => void;
 };
 
-export function ChatWidget({ username, product, open, onOpenChange }: Props) {
-  const [started, setStarted] = useState(false);
+export function ChatWidget({ product, open, onOpenChange, onResetProduct }: Props) {
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -48,15 +47,7 @@ export function ChatWidget({ username, product, open, onOpenChange }: Props) {
         role="region"
         aria-label="Чат поддержки"
       >
-        {(started || product) && (
-          <ChatPanel
-            key={product?.id ?? "general"}
-            product={product}
-            storageKey={`support-chat.conversation-id:client:${username}${product ? `:${product.id}` : ""}`}
-            visible={open}
-            onClose={close}
-          />
-        )}
+        <ChatPanel product={product} visible={open} onClose={close} onResetProduct={onResetProduct} />
       </div>
       <button
         type="button"
@@ -66,10 +57,7 @@ export function ChatWidget({ username, product, open, onOpenChange }: Props) {
         aria-expanded={open}
         onClick={() => {
           if (open) close();
-          else {
-            setStarted(true);
-            onOpenChange(true);
-          }
+          else onOpenChange(true);
         }}
       >
         Чат поддержки

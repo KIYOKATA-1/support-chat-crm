@@ -1,3 +1,5 @@
+import type { Message } from "../support-chat/chat-api";
+
 const ticketsUrl = "/api/manager/tickets";
 
 export type Ticket = {
@@ -8,6 +10,7 @@ export type Ticket = {
 };
 
 export type TicketDetail = Ticket & {
+  client: { id: number; username: string } | null;
   product: { id: number; sku: string; name: string } | null;
   messages: Message[];
 };
@@ -23,9 +26,6 @@ export async function readTicket(id: number, signal: AbortSignal): Promise<Ticke
   if (!response.ok) throw new Error("Ticket request failed");
   return response.json();
 }
-import type { Message } from "../support-chat/chat-api";
-
-
 async function updateTicket(id: number, path: "messages" | "close", content?: string): Promise<TicketDetail> {
   const response = await fetch(`${ticketsUrl}/${id}/${path}`, {
     method: "POST",

@@ -20,3 +20,4 @@ class ClientResponse(BaseModel):
     id: int
     username: str
     role_id: int
+    manager_id: int

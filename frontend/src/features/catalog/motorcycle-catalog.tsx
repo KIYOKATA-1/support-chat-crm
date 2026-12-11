@@ -18,6 +18,7 @@ const formatNumber = new Intl.NumberFormat("ru-KZ");
 
 export function MotorcycleCatalog({ username }: { username: string }) {
   const storageKey = `support-chat.product-id:client:${username}`;
+  const openKey = `support-chat.open:client:${username}`;
   const [products, setProducts] = useState<Motorcycle[] | null>(null);
   const [selected, setSelected] = useState<Motorcycle | null>(null);
   const [open, setOpen] = useState(false);
@@ -41,9 +42,9 @@ export function MotorcycleCatalog({ username }: { username: string }) {
           const remembered = Number(localStorage.getItem(storageKey));
           const product = catalog.find(({ id }) => id === remembered);
           if (product) {
-            setSelected(product);
-            setOpen(true);
+            setSelected((current) => current ?? product);
           }
+          if (sessionStorage.getItem(openKey) === "true") setOpen(true);
         } catch {
           // The catalog works without local storage.
         }
@@ -54,11 +55,23 @@ export function MotorcycleCatalog({ username }: { username: string }) {
 
     void load();
     return () => controller.abort();
-  }, [attempt, storageKey]);
+  }, [attempt, openKey, storageKey]);
+
+  const setChatOpen = useCallback(
+    (value: boolean) => {
+      setOpen(value);
+      try {
+        sessionStorage.setItem(openKey, String(value));
+      } catch {
+        // The widget works without session storage.
+      }
+    },
+    [openKey],
+  );
 
   function askAbout(product: Motorcycle) {
     setSelected(product);
-    setOpen(true);
+    setChatOpen(true);
     try {
       localStorage.setItem(storageKey, String(product.id));
     } catch {
@@ -66,18 +79,14 @@ export function MotorcycleCatalog({ username }: { username: string }) {
     }
   }
 
-  const setChatOpen = useCallback(
-    (value: boolean) => {
-      setOpen(value);
-      if (value) setSelected(null);
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {
-        // The widget can still close when local storage is unavailable.
-      }
-    },
-    [storageKey],
-  );
+  function resetProduct() {
+    setSelected(null);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // The widget can still reset the selection in memory.
+    }
+  }
 
   return (
     <>
@@ -136,10 +145,10 @@ export function MotorcycleCatalog({ username }: { username: string }) {
         )}
       </section>
       <ChatWidget
-        username={username}
         product={selected}
         open={open}
         onOpenChange={setChatOpen}
+        onResetProduct={resetProduct}
       />
     </>
   );

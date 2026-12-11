@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..products.models import Product
 from ..tickets.service import get_or_create_ticket
+from ..users.models import CLIENT_ROLE_ID, User
 from .assistant import TOPIC_PATTERNS, delivery_tariff_reply
 from .catalog import BUDGET_QUESTION, COMPARE, browse_reply, compare_reply, format_price, format_stock
 from .models import Conversation, Message
@@ -25,14 +26,16 @@ class ConversationNotFound(Exception):
     pass
 
 
+class ProductNotFound(Exception):
+    pass
+
+
 def require_conversation(
-    session: Session, conversation_id: int, user_id: int, *, lock: bool = False
+    session: Session, conversation_id: int, user_id: int,
 ) -> Conversation:
     statement = select(Conversation).where(
         Conversation.id == conversation_id, Conversation.user_id == user_id
     )
-    if lock:
-        statement = statement.with_for_update(key_share=True)
     conversation = session.scalar(statement)
 
     if conversation is None:
@@ -41,11 +44,25 @@ def require_conversation(
     return conversation
 
 
-def create_conversation(
-    session: Session, user_id: int, product_id: int | None = None
-) -> Conversation:
-    conversation = Conversation(user_id=user_id, product_id=product_id)
-    session.add(conversation)
+def primary_conversation(session: Session, user_id: int) -> Conversation:
+    # Serialize primary creation and all new client messages for this account.
+    user = session.scalar(select(User).where(
+        User.id == user_id, User.role_id == CLIENT_ROLE_ID,
+    ).with_for_update(key_share=True))
+    if user is None:
+        raise ConversationNotFound
+    conversation = session.scalar(select(Conversation).where(
+        Conversation.user_id == user_id, Conversation.is_primary,
+    ))
+    if conversation is None:
+        conversation = Conversation(user_id=user_id, is_primary=True)
+        session.add(conversation)
+        session.flush()
+    return conversation
+
+
+def create_conversation(session: Session, user_id: int) -> Conversation:
+    conversation = primary_conversation(session, user_id)
     session.commit()
     return conversation
 
@@ -63,7 +80,8 @@ def list_messages(session: Session, conversation_id: int, user_id: int) -> list[
     require_conversation(session, conversation_id, user_id)
     statement = (
         select(Message)
-        .where(Message.conversation_id == conversation_id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Conversation.user_id == user_id)
         .order_by(Message.created_at, Message.id)
     )
     return list(session.scalars(statement))
@@ -103,9 +121,17 @@ def product_reply(product: Product | None, question: str) -> str | None:
 
 
 def create_message(
-    session: Session, conversation_id: int, user_id: int, content: str
+    session: Session, conversation_id: int, user_id: int, content: str,
+    product_id: int | None = None,
 ) -> list[Message]:
-    conversation = require_conversation(session, conversation_id, user_id, lock=True)
+    require_conversation(session, conversation_id, user_id)
+    conversation = primary_conversation(session, user_id)
+    conversation_id = conversation.id
+    product = None
+    if product_id is not None:
+        product = session.get(Product, product_id, with_for_update={"read": True, "key_share": True})
+        if product is None:
+            raise ProductNotFound
 
     normalized = content.casefold().replace("ё", "е").strip(" \t\r\n!.,?…")
     history = list(reversed(list(session.scalars(
@@ -134,10 +160,6 @@ def create_message(
     elif normalized in GREETINGS and not pending:
         reply = "Здравствуйте! Чем могу помочь?"
     else:
-        product = (
-            session.get(Product, conversation.product_id)
-            if conversation.product_id is not None else None
-        )
         store_question = any(re.search(pattern, normalized) for pattern in TOPIC_PATTERNS.values())
         previous_comparison = (
             request_text.casefold().replace("ё", "е")
@@ -159,13 +181,16 @@ def create_message(
                     reply, clarification = delivery_tariff_reply(session, content, history)
 
     if reply is None:
-        ticket = get_or_create_ticket(session, conversation_id, request_text)
-        reply = f"Заявка №{ticket.id} для менеджера зарегистрирована."
+        ticket, created = get_or_create_ticket(session, conversation, request_text, product_id)
+        reply = (
+            f"Заявка №{ticket.id} для менеджера зарегистрирована."
+            if created else f"У вас уже есть активная заявка №{ticket.id}."
+        )
 
     messages = [
-        Message(conversation_id=conversation_id, role="user", content=content),
+        Message(conversation_id=conversation_id, product_id=product_id, role="user", content=content),
         Message(
-            conversation_id=conversation_id, role="assistant", content=reply,
+            conversation_id=conversation_id, product_id=product_id, role="assistant", content=reply,
             is_clarification=clarification,
         ),
     ]

@@ -1,38 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  createConversation, listConversations, postMessage, readMessages, type Message,
+  createConversation, listConversations, postMessage, ProductUnavailable, readMessages, type Message,
 } from "../chat-api";
 
 const maxLength = 2000;
 const refreshInterval = 2500;
+
+function submillisecond(timestamp: string) {
+  return Number(`0.${/\.\d{3}(\d+)/.exec(timestamp)?.[1] ?? "0"}`);
+}
 
 function mergeMessages(current: Message[], received: Message[]) {
   const known = new Set(current.map(({ id }) => id));
   const additions = received.filter(({ id }) => !known.has(id));
   if (!additions.length) return current;
   return [...current, ...additions].sort((a, b) =>
-    Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id
+    Date.parse(a.created_at) - Date.parse(b.created_at)
+    || submillisecond(a.created_at) - submillisecond(b.created_at)
+    || a.id - b.id
   );
 }
 
-function readLastConversation(storageKey: string) {
-  try {
-    return Number(localStorage.getItem(storageKey));
-  } catch {
-    return null;
-  }
-}
-
-function rememberConversation(storageKey: string, id: number | null) {
-  try {
-    if (id === null) localStorage.removeItem(storageKey);
-    else localStorage.setItem(storageKey, String(id));
-  } catch {
-    // The latest conversation can still be restored from the server.
-  }
-}
-
-export function useSupportChat(storageKey: string, productId: number | null, visible: boolean) {
+export function useSupportChat(productId: number | null, visible: boolean) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -56,15 +45,11 @@ export function useSupportChat(storageKey: string, productId: number | null, vis
         const conversations = await listConversations(controller.signal);
         if (controller.signal.aborted) return;
 
-        const matching = conversations.filter(({ product_id }) => product_id === productId);
-        const remembered = productId === null ? readLastConversation(storageKey) : null;
-        const selected = matching.find(({ id }) => id === remembered) ?? matching[0];
-        const restored = selected ? await readMessages(selected.id, controller.signal) : null;
+        const primary = conversations.find(({ is_primary }) => is_primary);
+        const restored = primary ? await readMessages(primary.id, controller.signal) : null;
         if (controller.signal.aborted) return;
 
-        const id = restored === null ? null : selected.id;
-        conversationId.current = id;
-        rememberConversation(storageKey, id);
+        conversationId.current = primary && restored !== null ? primary.id : null;
         setMessages(restored ?? []);
       } catch {
         if (!controller.signal.aborted) setHistoryFailed(true);
@@ -75,7 +60,7 @@ export function useSupportChat(storageKey: string, productId: number | null, vis
 
     void restoreHistory();
     return () => controller.abort();
-  }, [historyAttempt, productId, storageKey]);
+  }, [historyAttempt]);
 
   useEffect(() => {
     if (!visible || loading || historyFailed) return;
@@ -103,7 +88,7 @@ export function useSupportChat(storageKey: string, productId: number | null, vis
       controller.abort();
       clearTimeout(timer);
     };
-  }, [visible, loading, historyFailed, productId, storageKey]);
+  }, [visible, loading, historyFailed]);
 
   function retryHistory() {
     setHistoryFailed(false);
@@ -123,17 +108,15 @@ export function useSupportChat(storageKey: string, productId: number | null, vis
     try {
       let id = conversationId.current;
       if (id === null) {
-        const conversation = await createConversation(productId, controller.signal);
+        const conversation = await createConversation(controller.signal);
         if (controller.signal.aborted) return;
         id = conversation.id;
         conversationId.current = id;
-        rememberConversation(storageKey, id);
       }
 
-      const received = await postMessage(id, content, controller.signal);
+      const received = await postMessage(id, content, productId, controller.signal);
       if (controller.signal.aborted) return;
       if (received === null) {
-        rememberConversation(storageKey, null);
         conversationId.current = null;
         setMessages([]);
         setSendError(
@@ -143,9 +126,12 @@ export function useSupportChat(storageKey: string, productId: number | null, vis
       }
       setMessages((current) => mergeMessages(current, received));
       setDraft("");
-    } catch {
+    } catch (error) {
       if (!controller.signal.aborted) {
-        setSendError("Не удалось отправить сообщение. Попробуйте ещё раз.");
+        setSendError(
+          error instanceof ProductUnavailable
+            ? error.message : "Не удалось отправить сообщение. Попробуйте ещё раз.",
+        );
       }
     } finally {
       activeSend.current = null;

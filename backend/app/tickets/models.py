@@ -14,6 +14,9 @@ class Ticket(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"))
+    product_id: Mapped[int | None] = mapped_column(
+        ForeignKey("products.id", name="fk_tickets_product_id_products", ondelete="SET NULL"),
+    )
     request_text: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(11), server_default="new")
     created_at: Mapped[datetime] = mapped_column(

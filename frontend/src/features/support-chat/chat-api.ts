@@ -2,17 +2,21 @@ type Conversation = {
   id: number;
   created_at: string;
   product_id: number | null;
+  is_primary: boolean;
 };
 
 export type Message = {
   id: number;
   conversation_id: number;
+  product_id: number | null;
   role: "user" | "assistant" | "manager";
   content: string;
   created_at: string;
 };
 
 const conversationsUrl = "/api/conversations";
+
+export class ProductUnavailable extends Error {}
 
 function messagesUrl(id: number) {
   return `${conversationsUrl}/${id}/messages`;
@@ -24,13 +28,9 @@ export async function listConversations(signal: AbortSignal): Promise<Conversati
   return response.json();
 }
 
-export async function createConversation(
-  productId: number | null, signal: AbortSignal,
-): Promise<Conversation> {
+export async function createConversation(signal: AbortSignal): Promise<Conversation> {
   const response = await fetch(conversationsUrl, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ product_id: productId }),
     signal,
   });
   if (!response.ok) throw new Error("Conversation request failed");
@@ -45,15 +45,21 @@ export async function readMessages(id: number, signal: AbortSignal): Promise<Mes
 }
 
 export async function postMessage(
-  id: number, content: string, signal: AbortSignal,
+  id: number, content: string, productId: number | null, signal: AbortSignal,
 ): Promise<Message[] | null> {
   const response = await fetch(messagesUrl(id), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ content, product_id: productId }),
     signal,
   });
-  if (response.status === 404) return null;
+  if (response.status === 404) {
+    const error = await response.json();
+    if (error.detail === "Product not found") {
+      throw new ProductUnavailable("Мотоцикл больше недоступен. Сбросьте выбор или выберите другую модель.");
+    }
+    return null;
+  }
   if (!response.ok) throw new Error("Message request failed");
   return response.json();
 }

@@ -8,7 +8,7 @@ from ..products.models import Product
 from ..users.models import User
 from . import service
 from .models import Conversation, Message
-from .schemas import ConversationCreate, ConversationResponse, MessageCreate, MessageResponse
+from .schemas import ClientMessageCreate, ConversationCreate, ConversationResponse, MessageResponse
 
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -34,7 +34,10 @@ def create_conversation(
         )
         if product is None:
             raise HTTPException(status_code=404, detail="Product not found")
-    return service.create_conversation(session, client.id, product_id)
+    try:
+        return service.create_conversation(session, client.id)
+    except service.ConversationNotFound as exc:
+        raise conversation_not_found() from exc
 
 
 @router.get("/{id}", response_model=ConversationResponse)
@@ -56,12 +59,14 @@ def list_conversations(session: DatabaseSession, client: CurrentClient) -> list[
     status_code=status.HTTP_201_CREATED,
 )
 def create_message(
-    id: int, body: MessageCreate, session: DatabaseSession, client: CurrentClient
+    id: int, body: ClientMessageCreate, session: DatabaseSession, client: CurrentClient
 ) -> list[Message]:
     try:
-        return service.create_message(session, id, client.id, body.content)
+        return service.create_message(session, id, client.id, body.content, body.product_id)
     except service.ConversationNotFound as exc:
         raise conversation_not_found() from exc
+    except service.ProductNotFound as exc:
+        raise HTTPException(status_code=404, detail="Product not found") from exc
 
 
 @router.get("/{id}/messages", response_model=list[MessageResponse])

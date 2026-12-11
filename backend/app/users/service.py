@@ -18,16 +18,22 @@ class ClientNotFound(Exception):
     pass
 
 
-def list_clients(db: Session) -> list[User]:
+def list_clients(db: Session, manager_id: int) -> list[User]:
     statement = (
         select(User)
-        .where(User.role_id == CLIENT_ROLE_ID)
+        .where(User.role_id == CLIENT_ROLE_ID, User.manager_id == manager_id)
         .order_by(User.id)
     )
     return list(db.scalars(statement))
 
 
-def create_client(db: Session, username: str, password: str) -> User:
+def get_client(db: Session, user_id: int, manager_id: int) -> User | None:
+    return db.scalar(select(User).where(
+        User.id == user_id, User.role_id == CLIENT_ROLE_ID, User.manager_id == manager_id,
+    ))
+
+
+def create_client(db: Session, username: str, password: str, manager_id: int) -> User:
     username = username.strip()
 
     if not username:
@@ -39,6 +45,7 @@ def create_client(db: Session, username: str, password: str) -> User:
         username=username,
         password_hash=password_hasher.hash(password),
         role_id=CLIENT_ROLE_ID,
+        manager_id=manager_id,
     )
     db.add(client)
 
@@ -46,15 +53,17 @@ def create_client(db: Session, username: str, password: str) -> User:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise UsernameTaken from exc
+        if getattr(exc.orig, "sqlstate", None) == "23505":
+            raise UsernameTaken from exc
+        raise
 
     return client
 
 
-def update_client(db: Session, user_id: int, username: str) -> User:
+def update_client(db: Session, user_id: int, username: str, manager_id: int) -> User:
     statement = (
         update(User)
-        .where(User.id == user_id, User.role_id == CLIENT_ROLE_ID)
+        .where(User.id == user_id, User.role_id == CLIENT_ROLE_ID, User.manager_id == manager_id)
         .values(username=username)
         .returning(User)
     )
@@ -73,10 +82,10 @@ def update_client(db: Session, user_id: int, username: str) -> User:
     return client
 
 
-def delete_client(db: Session, user_id: int) -> None:
+def delete_client(db: Session, user_id: int, manager_id: int) -> None:
     statement = (
         delete(User)
-        .where(User.id == user_id, User.role_id == CLIENT_ROLE_ID)
+        .where(User.id == user_id, User.role_id == CLIENT_ROLE_ID, User.manager_id == manager_id)
         .returning(User.id)
     )
 

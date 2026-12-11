@@ -24,6 +24,14 @@ class TicketProduct(BaseModel):
     name: str
 
 
+class TicketClient(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+
+
 class TicketDetail(TicketResponse):
+    client: TicketClient | None
     product: TicketProduct | None
     messages: list[MessageResponse]
