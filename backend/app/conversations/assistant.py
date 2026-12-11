@@ -74,11 +74,11 @@ def product_sources(product: Product | None) -> dict[str, str]:
     if product is None:
         return {}
     return {
-        "product.name": f"Модель — {product.name}.",
-        "product.category": f"Категория — {product.category}.",
-        "product.model_year": f"Модельный год — {product.model_year}.",
-        "product.engine_cc": f"Объём двигателя — {product.engine_cc} см³.",
-        "product.price_kzt": f"Цена — {format_price(product.price_kzt)}.",
+        "product.name": f"Модель - {product.name}.",
+        "product.category": f"Категория - {product.category}.",
+        "product.model_year": f"Модельный год - {product.model_year}.",
+        "product.engine_cc": f"Объём двигателя - {product.engine_cc} см³.",
+        "product.price_kzt": f"Цена - {format_price(product.price_kzt)}.",
         "product.stock_quantity": format_stock(product.stock_quantity),
         "product.description": product.description,
     }

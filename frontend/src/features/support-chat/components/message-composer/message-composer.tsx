@@ -17,7 +17,7 @@ export function MessageComposer({
 }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const suggestions = [
-    { label: "Подобрать по бюджету", text: "Подбери мотоцикл до 2,5 млн ₸." },
+    { label: "Подобрать по бюджету", text: "Подбери мотоцикл" },
     {
       label: "Сравнить модели",
       text: hasSelectedProduct

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   createConversation, listConversations, postMessage, readMessages, type Message,
 } from "../chat-api";
-import { error } from "console";
 
 const maxLength = 2000;
 
@@ -19,7 +18,7 @@ function rememberConversation(storageKey: string, id: number | null) {
     if (id === null) localStorage.removeItem(storageKey);
     else localStorage.setItem(storageKey, String(id));
   } catch {
-    error
+    // The latest conversation can still be restored from the server.
   }
 }
 

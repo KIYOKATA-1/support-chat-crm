@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from ..products.models import Product
 from ..tickets.service import get_or_create_ticket
 from .assistant import TOPIC_PATTERNS, decide_reply, product_sources
-from .catalog import COMPARE, browse_reply, compare_reply
+from .catalog import BUDGET_QUESTION, COMPARE, browse_reply, compare_reply
 from .models import Conversation, Message
 
 
@@ -142,11 +142,17 @@ def create_message(
         if previous_comparison or COMPARE.search(normalized):
             reply, clarification = compare_reply(session, normalized, product, previous_comparison)
         else:
-            reply = None if pending or store_question else browse_reply(session, normalized)
-            if reply is None and not pending and not store_question:
-                reply = product_reply(product, normalized)
-            if reply is None:
-                reply, clarification = decide_reply(session, product, content, history)
+            browse = None
+            if pending and history[-1].content == BUDGET_QUESTION:
+                browse = browse_reply(session, normalized, request_text.casefold().replace("ё", "е"))
+            elif not pending and not store_question:
+                browse = browse_reply(session, normalized)
+            if browse is not None:
+                reply, clarification = browse
+            else:
+                reply = None if pending or store_question else product_reply(product, normalized)
+                if reply is None:
+                    reply, clarification = decide_reply(session, product, content, history)
 
     if reply is None:
         ticket = get_or_create_ticket(session, conversation_id, request_text)
