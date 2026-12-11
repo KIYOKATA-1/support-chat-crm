@@ -1,73 +1,41 @@
+@use "../../../../styles/ui";
+
 .page {
   display: grid;
   min-height: 100dvh;
   place-items: center;
-  padding: 1rem;
-  background: #eff3f0;
-  color: #202c29;
-}
+  padding: var(--gutter);
+  background: var(--page-gradient);
 
-.wide {
-  align-content: start;
-  gap: 1.5rem;
-
-  .card {
-    width: min(100%, 68rem);
+  > p {
+    color: var(--muted);
   }
 }
 
 .card {
-  width: min(100%, 29rem);
-  border: 1px solid #ccd8d2;
-  border-radius: 1.25rem;
-  overflow: hidden;
-  background: #fff;
-  box-shadow: 0 1rem 3rem #203b3020;
-
-  :focus-visible {
-    outline: 2px solid #347d68;
-    outline-offset: 3px;
-  }
+  @include ui.glass;
+  width: min(100%, 27rem);
+  padding: clamp(var(--space-4), 5vw, 2rem);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-overlay);
 }
 
 .header {
-  padding: clamp(1rem, 5vw, 2rem);
-  background: #153b32;
-  color: #fff;
-
-  p {
-    margin: 0;
-    color: #d8eee1;
-    font-size: 0.9rem;
-  }
-
   h1 {
-    margin: 0.65rem 0 0;
-    font-size: clamp(1.35rem, 6vw, 1.85rem);
+    margin: var(--space-4) 0 0;
+    font-size: clamp(1.6rem, 6vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
   }
 }
 
 .content {
-  padding: clamp(1rem, 5vw, 2rem);
-
-  button {
-    padding: 0.65rem 1rem;
-    border: 1px solid transparent;
-    border-radius: 0.6rem;
-    background: #1a5847;
-    color: #fff;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 650;
-  }
-
-  button:disabled {
-    opacity: 0.65;
-    cursor: wait;
-  }
+  margin-top: var(--space-4);
 }
 
 .error {
-  margin-bottom: 0;
-  color: #a12c24;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--danger-surface);
 }

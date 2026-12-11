@@ -1,19 +1,21 @@
+@use "../../../../styles/ui";
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.7fr);
   align-items: start;
-  gap: clamp(1rem, 2.5vw, 1.5rem);
+  gap: var(--panel-padding);
 }
 
 .inbox,
 .card,
 .placeholder {
   min-width: 0;
-  padding: clamp(1rem, 2.5vw, 1.4rem);
-  border: 1px solid var(--manager-border);
-  border-radius: 1rem;
-  background: var(--manager-surface);
-  box-shadow: 0 1rem 2rem #060e2035;
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .inbox h2,
@@ -29,7 +31,7 @@
 
 .inbox > p,
 .placeholder {
-  color: var(--manager-muted);
+  color: var(--muted);
 }
 
 .placeholder {
@@ -48,22 +50,23 @@
     gap: 0.55rem;
     width: 100%;
     padding: 0.8rem;
-    border: 1px solid var(--manager-border);
-    border-radius: 0.7rem;
-    background: var(--manager-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-item);
+    background: var(--inset);
     color: inherit;
     text-align: start;
     font: inherit;
     cursor: pointer;
+    transition: border-color var(--motion), background-color var(--motion);
 
     &:hover {
-      background: #19345a;
+      background: var(--control);
     }
 
     &[aria-pressed="true"] {
-      border-color: var(--manager-accent);
-      background: #1a365e;
-      box-shadow: inset 3px 0 var(--manager-accent);
+      border-color: var(--accent);
+      background: var(--raised);
+      box-shadow: inset 3px 0 var(--accent);
     }
   }
 
@@ -72,7 +75,7 @@
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    color: var(--manager-muted);
+    color: var(--muted);
   }
 }
 
@@ -93,7 +96,7 @@
   gap: 0.35rem;
   width: fit-content;
   padding: 0.25rem 0.55rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-panel);
   background: var(--status-background);
   color: var(--status-color);
   font-size: 0.76rem;
@@ -125,7 +128,7 @@
   overflow-wrap: anywhere;
 
   dt {
-    color: var(--manager-muted);
+    color: var(--muted);
     font-size: 0.82rem;
   }
 
@@ -137,9 +140,9 @@
 .question,
 .transcript li {
   padding: 0.8rem 0.95rem;
-  border: 1px solid var(--manager-border);
-  border-radius: 0.7rem;
-  background: var(--manager-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-item);
+  background: var(--inset);
 }
 
 .question {
@@ -156,14 +159,9 @@
   }
 
   textarea {
+    @include ui.field;
     width: 100%;
-    padding: 0.75rem;
     resize: vertical;
-    border: 1px solid #527ba3;
-    border-radius: 0.65rem;
-    background: var(--manager-inset);
-    color: var(--manager-text);
-    font: inherit;
   }
 
   p {
@@ -171,31 +169,14 @@
   }
 }
 
-.replyForm button,
-.ticketActions button {
+.replyForm button {
+  @include ui.primary;
   justify-self: start;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid var(--manager-border);
-  border-radius: 0.55rem;
-  background: var(--manager-inset);
-  color: var(--manager-text);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: default;
-  }
 }
 
-.replyForm button {
-  background: var(--manager-accent);
-  color: #08172c;
-
-  &:hover:not(:disabled) {
-    background: #93c5fd;
-  }
+.ticketActions button {
+  @include ui.control;
+  background: var(--inset);
 }
 
 .ticketActions,
@@ -205,11 +186,7 @@
 
 .ticketActions {
   padding-top: 0.9rem;
-  border-top: 1px solid var(--manager-border);
-
-  button:hover:not(:disabled) {
-    border-color: var(--manager-accent);
-  }
+  border-top: 1px solid var(--border);
 }
 
 .transcript {
@@ -220,7 +197,7 @@
   list-style: none;
 
   time {
-    color: var(--manager-muted);
+    color: var(--muted);
     font-size: 0.8rem;
   }
 }

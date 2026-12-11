@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Brand } from "../brand/brand";
 import styles from "./auth-card.module.scss";
 
 type Props = {
@@ -6,16 +7,14 @@ type Props = {
   title: string;
   children: ReactNode;
   error: string;
-  wide?: boolean;
-  extra?: ReactNode;
 };
 
-export function AuthCard({ headingId, title, children, error, extra, wide }: Props) {
+export function AuthCard({ headingId, title, children, error }: Props) {
   return (
-    <main className={wide ? `${styles.page} ${styles.wide}` : styles.page}>
+    <main className={styles.page}>
       <section className={styles.card} aria-labelledby={headingId}>
         <header className={styles.header}>
-          <p>Miracle</p>
+          <Brand />
           <h1 id={headingId}>{title}</h1>
         </header>
         <div className={styles.content}>
@@ -23,7 +22,6 @@ export function AuthCard({ headingId, title, children, error, extra, wide }: Pro
           {error && <p className={styles.error} role="alert">{error}</p>}
         </div>
       </section>
-      {extra}
     </main>
   );
 }

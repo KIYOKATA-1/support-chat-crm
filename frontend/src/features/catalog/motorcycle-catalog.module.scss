@@ -1,66 +1,126 @@
-.catalog {
-  width: min(100%, 68rem);
-  padding-bottom: 5rem;
+@use "../../styles/ui";
 
-  h2 {
-    margin: 0 0 1rem;
+.catalog {
+  padding-bottom: 4.5rem;
+
+  h1 {
+    margin: 0 0 var(--space-4);
+    font-size: clamp(1.8rem, 4.8vw, 3.05rem);
+    line-height: 1.12;
+    letter-spacing: -0.045em;
   }
 
   button {
-    padding: 0.65rem 1rem;
-    border: 1px solid #347d68;
-    border-radius: 0.6rem;
-    background: #fff;
-    color: #153b32;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 650;
+    @include ui.control;
+  }
+}
 
-    &:hover {
-      background: #e5f0eb;
-    }
+.state {
+  margin: 0;
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--muted);
 
-    &:focus-visible {
-      outline: 2px solid #347d68;
-      outline-offset: 3px;
-    }
+  p {
+    margin: 0 0 var(--space-2);
   }
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1rem;
-  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .card {
-  display: grid;
-  align-content: start;
-  gap: 0.55rem;
-  padding: 1.25rem;
-  border: 1px solid #ccd8d2;
-  border-radius: 1rem;
-  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(155deg, var(--raised), var(--surface) 66%);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  transition: border-color var(--motion);
 
-  h3, p {
+  &:hover,
+  &:focus-within {
+    border-color: var(--accent-border);
+  }
+
+  h2,
+  p {
     margin: 0;
   }
 
-  button {
-    justify-self: start;
-    margin-top: 0.4rem;
+  h2 {
+    font-size: clamp(1.1rem, 3vw, 1.35rem);
+    line-height: 1.25;
+    letter-spacing: -0.025em;
   }
 }
 
-.details {
-  color: #4b625a;
-  font-size: 0.9rem;
+.category {
+  color: var(--accent-soft);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.details,
+.description {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.offer {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  margin-top: auto;
+  padding-top: var(--space-2);
+
+  button {
+    justify-self: start;
+    margin-top: var(--space-1);
+  }
 }
 
 .price {
-  font-weight: 700;
-  font-size: 1.2rem;
+  font-size: clamp(1.4rem, 4vw, 1.75rem);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.stock {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: 0.85rem;
+
+  &::before {
+    display: inline-block;
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+  }
+
+  &[data-available="true"] {
+    color: var(--accent-soft);
+
+    &::before {
+      background: var(--accent);
+    }
+  }
 }

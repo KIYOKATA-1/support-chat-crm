@@ -1,8 +1,10 @@
+@use "../../../styles/ui";
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.3fr);
   align-items: start;
-  gap: clamp(1rem, 2.5vw, 1.5rem);
+  gap: var(--panel-padding);
 }
 
 .forms {
@@ -14,11 +16,11 @@
 .form,
 .directory {
   min-width: 0;
-  padding: clamp(1rem, 2.5vw, 1.4rem);
-  border: 1px solid var(--manager-border);
-  border-radius: 1rem;
-  background: var(--manager-surface);
-  box-shadow: 0 1rem 2rem #060e2035;
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 
   h2 {
     margin: 0 0 1rem;
@@ -27,35 +29,16 @@
 }
 
 .management button {
+  @include ui.control;
   padding: 0.55rem 0.8rem;
-  border: 1px solid var(--manager-border);
-  border-radius: 0.55rem;
-  background: #213b5e;
-  color: var(--manager-text);
-  cursor: pointer;
-  font: inherit;
   font-size: 0.88rem;
-  font-weight: 650;
+}
 
-  &:hover:not(:disabled) {
-    border-color: var(--manager-accent);
-  }
-
-  &[type="submit"] {
-    width: fit-content;
-    border-color: transparent;
-    background: var(--manager-accent);
-    color: #08172c;
-
-    &:hover:not(:disabled) {
-      background: #93c5fd;
-    }
-  }
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: wait;
-  }
+.management button[type="submit"] {
+  @include ui.primary;
+  width: fit-content;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.88rem;
 }
 
 .form {
@@ -75,23 +58,18 @@
   }
 
   input {
+    @include ui.field;
     width: 100%;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid #527ba3;
-    border-radius: 0.55rem;
-    background: var(--manager-inset);
-    color: var(--manager-text);
-    font: inherit;
   }
 
   small {
-    color: var(--manager-muted);
+    color: var(--muted);
   }
 }
 
 .directory > p,
 .management > [role="status"] {
-  color: var(--manager-muted);
+  color: var(--muted);
 }
 
 .list {
@@ -105,14 +83,14 @@
     display: grid;
     gap: 0.4rem;
     padding: 0.8rem;
-    border: 1px solid var(--manager-border);
-    border-radius: 0.7rem;
-    background: var(--manager-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-item);
+    background: var(--inset);
     overflow-wrap: anywhere;
   }
 
   span {
-    color: var(--manager-muted);
+    color: var(--muted);
     font-size: 0.85rem;
   }
 }
@@ -125,8 +103,8 @@
 
 .management .danger {
   border-color: #b480893d;
-  background: #382b40;
-  color: var(--manager-danger);
+  background: var(--danger-surface);
+  color: var(--danger);
 }
 
 .error {

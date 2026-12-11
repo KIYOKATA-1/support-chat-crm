@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Brand } from "@/features/auth/components/brand/brand";
 import { useCabinetSession } from "@/features/auth/hooks/use-cabinet-session";
 import styles from "./manager.module.scss";
 
@@ -24,11 +25,7 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
         <>
           <aside className={styles.sidebar}>
             <div className={styles.brand}>
-              <span className={styles.brandMark} aria-hidden="true">M</span>
-              <div>
-                <strong>Miracle</strong>
-                <span>Кабинет менеджера</span>
-              </div>
+              <Brand subtitle="Кабинет менеджера" />
             </div>
             <nav className={styles.navigation} aria-label="Разделы кабинета">
               {sections.map(({ href, label }) => (

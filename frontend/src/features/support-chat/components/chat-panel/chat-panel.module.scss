@@ -1,52 +1,45 @@
+@use "../../../../styles/ui";
+
 .chat {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-overlay);
   overflow: hidden;
-  border: 1px solid #ccd8d2;
-  border-radius: 1.25rem;
-  background: #fff;
-  box-shadow: 0 1rem 3rem #203b3020;
 }
 
 .context {
   margin: 0.15rem 0 0;
-  color: #d8eee1;
-  font-size: 0.9rem;
+  color: var(--accent-soft);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
 
 .header {
+  @include ui.glass;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 1rem;
-  background: #153b32;
-  color: #fff;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-width: 0 0 1px;
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.12rem;
+    line-height: 1.25;
   }
 }
 
 .close {
-  width: 2.75rem;
-  height: 2.75rem;
+  @include ui.control;
+  width: 2.5rem;
+  height: 2.5rem;
   flex: 0 0 auto;
-  border: 1px solid #a5c9ba;
-  border-radius: 0.6rem;
-  background: transparent;
-  color: inherit;
+  padding: 0;
+  background: var(--inset);
   font: 1.5rem/1 system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.chat :focus-visible {
-  outline: 2px solid #1a5847;
-  outline-offset: 2px;
-}
-
-.header .close:focus-visible {
-  outline-color: #d8eee1;
 }

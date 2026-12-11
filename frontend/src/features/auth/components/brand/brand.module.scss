@@ -1,0 +1,31 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  line-height: 1.2;
+
+  strong {
+    display: block;
+    font-size: 1.15rem;
+    letter-spacing: -0.025em;
+  }
+}
+
+.mark {
+  display: grid;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-item);
+  background: var(--accent-wash);
+  color: var(--accent-soft);
+  font-weight: 800;
+}
+
+.subtitle {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}

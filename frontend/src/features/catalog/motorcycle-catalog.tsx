@@ -11,6 +11,7 @@ type Motorcycle = {
   engine_cc: number;
   price_kzt: number;
   stock_quantity: number;
+  description: string;
 };
 
 const formatNumber = new Intl.NumberFormat("ru-KZ");
@@ -44,7 +45,7 @@ export function MotorcycleCatalog({ username }: { username: string }) {
             setOpen(true);
           }
         } catch {
-          error
+          // The catalog works without local storage.
         }
       } catch {
         if (!controller.signal.aborted) setError(true);
@@ -61,59 +62,85 @@ export function MotorcycleCatalog({ username }: { username: string }) {
     try {
       localStorage.setItem(storageKey, String(product.id));
     } catch {
-      error
+      // The current selection is already stored in state.
     }
   }
 
-  const setChatOpen = useCallback((value: boolean) => {
-    setOpen(value);
-    if (value) setSelected(null);
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      error
-    }
-  }, [storageKey]);
+  const setChatOpen = useCallback(
+    (value: boolean) => {
+      setOpen(value);
+      if (value) setSelected(null);
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        // The widget can still close when local storage is unavailable.
+      }
+    },
+    [storageKey],
+  );
 
   return (
     <>
       <section className={styles.catalog} aria-labelledby="catalog-heading">
-        <h2 id="catalog-heading">Каталог мотоциклов</h2>
+        <h1 id="catalog-heading">Каталог мотоциклов</h1>
         {error ? (
-          <div>
+          <div className={styles.state}>
             <p role="alert">Не удалось загрузить каталог.</p>
-            <button type="button" onClick={() => {
-              setError(false);
-              setAttempt((current) => current + 1);
-            }}>
+            <button
+              type="button"
+              onClick={() => {
+                setError(false);
+                setAttempt((current) => current + 1);
+              }}
+            >
               Повторить
             </button>
           </div>
         ) : products === null ? (
-          <p role="status">Загружаем каталог…</p>
+          <p className={styles.state} role="status">
+            Загружаем каталог…
+          </p>
         ) : products.length === 0 ? (
-          <p>Каталог пока пуст.</p>
+          <p className={styles.state}>Каталог пока пуст.</p>
         ) : (
           <ul className={styles.grid}>
             {products.map((product) => (
               <li className={styles.card} key={product.id}>
-                <p className={styles.details}>{product.category} · {product.model_year} · {product.engine_cc} см³</p>
-                <h3>{product.name}</h3>
-                <p className={styles.price}>{formatNumber.format(product.price_kzt)} ₸</p>
+                <p className={styles.category}>{product.category}</p>
+                <h2>{product.name}</h2>
                 <p className={styles.details}>
-                  {product.stock_quantity > 0
-                    ? `В наличии: ${product.stock_quantity} шт.`
-                    : "Сейчас нет в наличии"}
+                  {product.model_year} · {product.engine_cc} см³
                 </p>
-                <button type="button" onClick={() => askAbout(product)}>
-                  Спросить о мотоцикле
-                </button>
+                {product.description && (
+                  <p className={styles.description}>{product.description}</p>
+                )}
+                <div className={styles.offer}>
+                  <p className={styles.price}>
+                    {formatNumber.format(product.price_kzt)} ₸
+                  </p>
+                  <p
+                    className={styles.stock}
+                    data-available={product.stock_quantity > 0}
+                  >
+                    {product.stock_quantity > 0
+                      ? `В наличии: ${product.stock_quantity} шт.`
+                      : "Сейчас нет в наличии"}
+                  </p>
+                  <button type="button" onClick={() => askAbout(product)}>
+                    Узнать подробнее
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </section>
-      <ChatWidget username={username} product={selected} open={open} onOpenChange={setChatOpen} />
+      <ChatWidget
+        username={username}
+        product={selected}
+        open={open}
+        onOpenChange={setChatOpen}
+      />
     </>
   );
 }

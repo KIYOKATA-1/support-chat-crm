@@ -52,9 +52,7 @@ export function MessageList({ messages, visible, loading, historyFailed, retryHi
           {messages.map((message) => (
             <li
               key={message.id}
-              className={
-                message.role === "user" ? styles.user : styles.assistant
-              }
+              className={styles[message.role]}
             >
               <div className={styles.meta}>
                 <span>

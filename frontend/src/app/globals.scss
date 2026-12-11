@@ -1,3 +1,42 @@
+:root {
+  color-scheme: dark;
+  --page-base: #0b1428;
+  --page-gradient: radial-gradient(ellipse at 94% 0%, #28559764, transparent 57%),
+    linear-gradient(125deg, var(--page-base) 28%, #173b70);
+  --text: #f1f5f9;
+  --muted: #b4c4db;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-ink: #08172c;
+  --accent-soft: #bfdbfe;
+  --accent-wash: #60a5fa28;
+  --accent-border: #60a5fa80;
+  --danger: #fecaca;
+  --danger-surface: #3b293e;
+  --border: #79b6ff38;
+  --field-border: #527ba3;
+  --glass-solid: #172e50;
+  --glass: #152b4cd9;
+  --glass-blur: 14px;
+  --surface: #142746;
+  --inset: #0e1d35;
+  --raised: #1a365e;
+  --control: #213b5e;
+  --shadow: 0 1rem 2rem #060e2045;
+  --shadow-overlay: 0 1.25rem 3rem #060e2080;
+  --space-1: 0.4rem;
+  --space-2: 0.75rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --gutter: clamp(1rem, 3vw, 2rem);
+  --panel-padding: clamp(var(--space-3), 2.5vw, var(--space-4));
+  --radius-control: 0.6rem;
+  --radius-item: 0.75rem;
+  --radius-panel: 1rem;
+  --motion: 160ms ease;
+  --motion-enter: 200ms cubic-bezier(0.2, 0.75, 0.3, 1);
+}
+
 *,
 *::before,
 *::after {
@@ -6,5 +45,25 @@
 
 body {
   margin: 0;
+  background: var(--page-base);
+  color: var(--text);
   font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+[role="alert"] {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+    --motion-enter: 0ms;
+  }
 }

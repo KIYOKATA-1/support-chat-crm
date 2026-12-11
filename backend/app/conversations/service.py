@@ -81,7 +81,7 @@ PRODUCT_QUESTIONS = (
     ("stock_quantity", re.compile(r"\b(?:в\s+наличии|наличие|остат(?:ок|ки))\b")),
     ("engine_cc", re.compile(r"\b(?:объем\b.*\b(?:двигателя|мотора)|сколько\s+кубов)\b")),
 )
-CHOOSE_PRODUCT = "О каком мотоцикле вопрос? Выберите модель в каталоге и нажмите «Спросить о мотоцикле»."
+CHOOSE_PRODUCT = "О каком мотоцикле вопрос? Выберите модель в каталоге и нажмите «Узнать подробнее»."
 
 
 def product_reply(product: Product | None, question: str) -> str | None:
