@@ -9,6 +9,7 @@ import styles from "./ticket-inbox.module.scss";
 const statusLabels = { new: "Новая", in_progress: "В работе", closed: "Закрыта" };
 const replyDate = new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeStyle: "short" });
 const maxReplyLength = 2000;
+const refreshInterval = 2500;
 
 function TicketStatus({ status }: { status: Ticket["status"] }) {
   return <span className={styles.status} data-status={status}>{statusLabels[status]}</span>;
@@ -21,25 +22,47 @@ function TicketCard({ id, onUpdate }: { id: number; onUpdate: (ticket: Ticket) =
   const [action, setAction] = useState<"send" | "close" | null>(null);
   const [error, setError] = useState("");
   const pending = useRef(false);
+  const updateVersion = useRef(0);
   const content = draft.trim();
   const tooLong = Array.from(content).length > maxReplyLength;
 
   useEffect(() => {
     const controller = new AbortController();
-    readTicket(id, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setTicket(result);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
+    let timer: ReturnType<typeof setTimeout>;
+    let loaded = false;
+    let closed = false;
+
+    async function refresh() {
+      const version = updateVersion.current;
+      try {
+        if (!pending.current) {
+          const result = await readTicket(id, controller.signal);
+          if (!controller.signal.aborted && version === updateVersion.current) {
+            loaded = true;
+            closed = result.status === "closed";
+            setFailed(false);
+            setTicket(result);
+          }
+        }
+      } catch {
+        if (!controller.signal.aborted && !loaded) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted && !closed) timer = setTimeout(refresh, refreshInterval);
+      }
+    }
+
+    void refresh();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [id]);
 
   async function update(action: "send" | "close") {
     if (pending.current || !ticket || ticket.status === "closed") return;
     if (action === "send" && (!content || tooLong)) return;
     pending.current = true;
+    updateVersion.current += 1;
     setAction(action);
     setError("");
     try {
@@ -99,10 +122,11 @@ function TicketCard({ id, onUpdate }: { id: number; onUpdate: (ticket: Ticket) =
       {error && <p role="alert">{error}</p>}
       {ticket.messages.length > 0 && (
         <section className={styles.replies} aria-labelledby="manager-replies-heading">
-          <h3 id="manager-replies-heading">Ответы менеджера</h3>
+          <h3 id="manager-replies-heading">Переписка по заявке</h3>
           <ol className={styles.transcript} role="list" aria-live="polite">
             {ticket.messages.map((message) => (
               <li key={message.id}>
+                <strong>{message.role === "manager" ? "Менеджер" : "Клиент"}</strong>{" "}
                 <time dateTime={message.created_at}>{replyDate.format(new Date(message.created_at))}</time>
                 <p className={styles.message}>{message.content}</p>
               </li>

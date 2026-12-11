@@ -9,10 +9,14 @@ export type Message = {
   id: number;
   conversation_id: number;
   product_id: number | null;
+  ticket_id: number | null;
   role: "user" | "assistant" | "manager";
   content: string;
   created_at: string;
 };
+
+export type ActiveTicket = { id: number; status: "new" | "in_progress" };
+type Chat = { messages: Message[]; active_ticket: ActiveTicket | null };
 
 const conversationsUrl = "/api/conversations";
 
@@ -37,8 +41,8 @@ export async function createConversation(signal: AbortSignal): Promise<Conversat
   return response.json();
 }
 
-export async function readMessages(id: number, signal: AbortSignal): Promise<Message[] | null> {
-  const response = await fetch(messagesUrl(id), { cache: "no-store", signal });
+export async function readChat(id: number, signal: AbortSignal): Promise<Chat | null> {
+  const response = await fetch(`${conversationsUrl}/${id}/chat`, { cache: "no-store", signal });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("History request failed");
   return response.json();
@@ -46,11 +50,12 @@ export async function readMessages(id: number, signal: AbortSignal): Promise<Mes
 
 export async function postMessage(
   id: number, content: string, productId: number | null, signal: AbortSignal,
+  action: "message" | "handoff" = "message",
 ): Promise<Message[] | null> {
   const response = await fetch(messagesUrl(id), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content, product_id: productId }),
+    body: JSON.stringify({ content, product_id: productId, action }),
     signal,
   });
   if (response.status === 404) {

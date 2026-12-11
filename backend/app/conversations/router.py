@@ -5,10 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from ..auth.dependencies import require_client
 from ..db import DatabaseSession
 from ..products.models import Product
+from ..tickets.service import find_active_ticket
 from ..users.models import User
 from . import service
 from .models import Conversation, Message
-from .schemas import ClientMessageCreate, ConversationCreate, ConversationResponse, MessageResponse
+from .schemas import ChatResponse, ClientMessageCreate, ConversationCreate, ConversationResponse, MessageResponse
 
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -62,7 +63,9 @@ def create_message(
     id: int, body: ClientMessageCreate, session: DatabaseSession, client: CurrentClient
 ) -> list[Message]:
     try:
-        return service.create_message(session, id, client.id, body.content, body.product_id)
+        return service.create_message(
+            session, id, client.id, body.content, body.product_id, handoff=body.action == "handoff",
+        )
     except service.ConversationNotFound as exc:
         raise conversation_not_found() from exc
     except service.ProductNotFound as exc:
@@ -75,3 +78,12 @@ def list_messages(id: int, session: DatabaseSession, client: CurrentClient) -> l
         return service.list_messages(session, id, client.id)
     except service.ConversationNotFound as exc:
         raise conversation_not_found() from exc
+
+
+@router.get("/{id}/chat", response_model=ChatResponse)
+def read_chat(id: int, session: DatabaseSession, client: CurrentClient) -> ChatResponse:
+    try:
+        messages = service.list_messages(session, id, client.id)
+    except service.ConversationNotFound as exc:
+        raise conversation_not_found() from exc
+    return ChatResponse(messages=messages, active_ticket=find_active_ticket(session, client.id))

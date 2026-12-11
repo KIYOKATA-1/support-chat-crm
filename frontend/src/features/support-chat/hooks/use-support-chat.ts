@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  createConversation, listConversations, postMessage, ProductUnavailable, readMessages, type Message,
+  createConversation, listConversations, postMessage, ProductUnavailable, readChat,
+  type ActiveTicket, type Message,
 } from "../chat-api";
 
 const maxLength = 2000;
@@ -23,6 +24,7 @@ function mergeMessages(current: Message[], received: Message[]) {
 
 export function useSupportChat(productId: number | null, visible: boolean) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [activeTicket, setActiveTicket] = useState<ActiveTicket | null>(null);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [historyFailed, setHistoryFailed] = useState(false);
@@ -31,6 +33,7 @@ export function useSupportChat(productId: number | null, visible: boolean) {
   const [sendError, setSendError] = useState("");
   const conversationId = useRef<number | null>(null);
   const activeSend = useRef<AbortController | null>(null);
+  const sendVersion = useRef(0);
   const content = draft.trim();
   const tooLong = Array.from(content).length > maxLength;
   const blocked = loading || historyFailed || !content || tooLong;
@@ -46,11 +49,12 @@ export function useSupportChat(productId: number | null, visible: boolean) {
         if (controller.signal.aborted) return;
 
         const primary = conversations.find(({ is_primary }) => is_primary);
-        const restored = primary ? await readMessages(primary.id, controller.signal) : null;
+        const restored = primary ? await readChat(primary.id, controller.signal) : null;
         if (controller.signal.aborted) return;
 
         conversationId.current = primary && restored !== null ? primary.id : null;
-        setMessages(restored ?? []);
+        setMessages(restored?.messages ?? []);
+        setActiveTicket(restored?.active_ticket ?? null);
       } catch {
         if (!controller.signal.aborted) setHistoryFailed(true);
       } finally {
@@ -69,11 +73,13 @@ export function useSupportChat(productId: number | null, visible: boolean) {
 
     async function refresh() {
       const id = conversationId.current;
+      const version = sendVersion.current;
       try {
-        if (id !== null) {
-          const received = await readMessages(id, controller.signal);
-          if (!controller.signal.aborted && conversationId.current === id && received) {
-            setMessages((current) => mergeMessages(current, received));
+        if (id !== null && !activeSend.current) {
+          const chat = await readChat(id, controller.signal);
+          if (!controller.signal.aborted && conversationId.current === id && version === sendVersion.current && chat) {
+            setMessages((current) => mergeMessages(current, chat.messages));
+            setActiveTicket(chat.active_ticket);
           }
         }
       } catch {
@@ -96,12 +102,12 @@ export function useSupportChat(productId: number | null, visible: boolean) {
     setHistoryAttempt((attempt) => attempt + 1);
   }
 
-  async function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (blocked || activeSend.current) return;
+  async function send(text: string, action: "message" | "handoff", clearDraft: boolean) {
+    if (loading || historyFailed || activeSend.current) return;
 
     const controller = new AbortController();
     activeSend.current = controller;
+    sendVersion.current += 1;
     setSending(true);
     setSendError("");
 
@@ -114,18 +120,25 @@ export function useSupportChat(productId: number | null, visible: boolean) {
         conversationId.current = id;
       }
 
-      const received = await postMessage(id, content, productId, controller.signal);
+      const received = await postMessage(id, text, productId, controller.signal, action);
       if (controller.signal.aborted) return;
       if (received === null) {
         conversationId.current = null;
         setMessages([]);
+        setActiveTicket(null);
         setSendError(
           "Диалог больше недоступен. Повторите отправку, чтобы начать новый.",
         );
         return;
       }
       setMessages((current) => mergeMessages(current, received));
-      setDraft("");
+      if (clearDraft) setDraft("");
+      // The message is already saved even if this refresh fails.
+      const chat = await readChat(id, controller.signal).catch(() => null);
+      if (chat && !controller.signal.aborted) {
+        setMessages((current) => mergeMessages(current, chat.messages));
+        setActiveTicket(chat.active_ticket);
+      }
     } catch (error) {
       if (!controller.signal.aborted) {
         setSendError(
@@ -139,8 +152,21 @@ export function useSupportChat(productId: number | null, visible: boolean) {
     }
   }
 
+  function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!blocked) void send(content, "message", true);
+  }
+
+  function sendQuickMessage(text: string) {
+    void send(text, "message", false);
+  }
+
+  function requestManager() {
+    void send("Позовите менеджера, пожалуйста", "handoff", false);
+  }
+
   return {
-    messages, loading, historyFailed, retryHistory,
-    draft, setDraft, sending, tooLong, blocked, sendError, sendMessage,
+    messages, activeTicket, loading, historyFailed, retryHistory,
+    draft, setDraft, sending, tooLong, blocked, sendError, sendMessage, sendQuickMessage, requestManager,
   };
 }

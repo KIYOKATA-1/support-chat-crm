@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function ChatPanel({ product, visible, onClose, onResetProduct }: Props) {
-  const { messages, loading, historyFailed, retryHistory, ...composer } =
+  const { messages, activeTicket, loading, historyFailed, retryHistory, ...composer } =
     useSupportChat(product?.id ?? null, visible);
 
   return (
@@ -19,6 +19,12 @@ export function ChatPanel({ product, visible, onClose, onResetProduct }: Props) 
       <header className={styles.header}>
         <div>
           <h2>Чат поддержки</h2>
+          {activeTicket && (
+            <p className={styles.ticketStatus} role="status">
+              Диалог передан менеджеру · заявка №{activeTicket.id}
+              <span>{activeTicket.status === "new" ? "Новая" : "В работе"}</span>
+            </p>
+          )}
           {product && (
             <div className={styles.context}>
               <span>Мотоцикл: {product.name}</span>
@@ -38,7 +44,7 @@ export function ChatPanel({ product, visible, onClose, onResetProduct }: Props) 
         historyFailed={historyFailed}
         retryHistory={retryHistory}
       />
-      <MessageComposer {...composer} />
+      <MessageComposer {...composer} quickDisabled={loading || historyFailed} hasActiveTicket={activeTicket !== null} />
     </div>
   );
 }

@@ -12,21 +12,27 @@ class TicketClosed(Exception):
     pass
 
 
-def get_or_create_ticket(
-    session: Session, conversation: Conversation, request_text: str, product_id: int | None,
-) -> tuple[Ticket, bool]:
-    """Reuse an active ticket while the caller holds the client row lock."""
-    ticket = session.scalar(
+def find_active_ticket(session: Session, user_id: int, *, lock: bool = False) -> Ticket | None:
+    statement = (
         select(Ticket)
         .join(Conversation, Conversation.id == Ticket.conversation_id)
         .where(
-            Conversation.user_id == conversation.user_id,
+            Conversation.user_id == user_id,
             Ticket.status.in_(ACTIVE_TICKET_STATUSES),
         )
         .order_by(Ticket.created_at.desc(), Ticket.id.desc())
         .limit(1)
-        .with_for_update(of=Ticket)
     )
+    if lock:
+        statement = statement.with_for_update(of=Ticket)
+    return session.scalar(statement)
+
+
+def get_or_create_ticket(
+    session: Session, conversation: Conversation, request_text: str, product_id: int | None,
+) -> Ticket:
+    """Reuse an active ticket while the caller holds the client row lock."""
+    ticket = find_active_ticket(session, conversation.user_id, lock=True)
 
     if ticket is None:
         ticket = Ticket(
@@ -36,9 +42,7 @@ def get_or_create_ticket(
         )
         session.add(ticket)
         session.flush()
-        return ticket, True
-
-    return ticket, False
+    return ticket
 
 
 def scoped_tickets(statement, manager_id: int):
@@ -69,7 +73,7 @@ def read_ticket(session: Session, ticket_id: int, manager_id: int) -> TicketDeta
     ticket, product, client = row
     messages = list(session.scalars(
         select(Message)
-        .where(Message.ticket_id == ticket.id, Message.role == "manager")
+        .where(Message.ticket_id == ticket.id)
         .order_by(Message.created_at, Message.id)
     ))
     return TicketDetail(

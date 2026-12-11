@@ -32,7 +32,14 @@ class Message(Base):
     __tablename__ = "messages"
     __table_args__ = (
         CheckConstraint("role IN ('user', 'assistant', 'manager')", name="ck_messages_role"),
-        CheckConstraint("(role = 'manager') = (ticket_id IS NOT NULL)", name="ck_messages_manager_ticket"),
+        CheckConstraint(
+            "(role <> 'manager' OR ticket_id IS NOT NULL) AND (role <> 'assistant' OR ticket_id IS NULL)",
+            name="ck_messages_ticket_role",
+        ),
+        CheckConstraint(
+            "expected_reply IS NULL OR (role = 'assistant' AND expected_reply IN ('delivery_method', 'delivery_city'))",
+            name="ck_messages_expected_reply",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -46,6 +53,7 @@ class Message(Base):
     role: Mapped[str] = mapped_column(String(9))
     content: Mapped[str] = mapped_column(Text)
     is_clarification: Mapped[bool] = mapped_column(server_default=false())
+    expected_reply: Mapped[str | None] = mapped_column(String(24))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

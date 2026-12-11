@@ -28,6 +28,17 @@
   }
 }
 
+.ticketStatus {
+  margin: 0.35rem 0 0;
+  color: var(--accent-soft);
+  font-size: 0.85rem;
+
+  span {
+    display: block;
+    color: var(--muted);
+  }
+}
+
 .header {
   @include ui.glass;
   display: flex;

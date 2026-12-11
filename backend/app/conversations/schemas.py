@@ -25,6 +25,7 @@ class MessageCreate(BaseModel):
 
 class ClientMessageCreate(MessageCreate):
     product_id: Annotated[int, Field(strict=True, gt=0)] | None = None
+    action: Literal["message", "handoff"] = "message"
 
 
 class MessageResponse(BaseModel):
@@ -32,7 +33,20 @@ class MessageResponse(BaseModel):
 
     id: int
     conversation_id: int
+    ticket_id: int | None
     product_id: int | None
     role: Literal["user", "assistant", "manager"]
     content: str
     created_at: datetime
+
+
+class ActiveTicketResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: Literal["new", "in_progress"]
+
+
+class ChatResponse(BaseModel):
+    messages: list[MessageResponse]
+    active_ticket: ActiveTicketResponse | None

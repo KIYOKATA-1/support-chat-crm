@@ -1,4 +1,4 @@
-import { useRef, type FormEventHandler } from "react";
+import type { FormEventHandler } from "react";
 import styles from "./message-composer.module.scss";
 
 type Props = {
@@ -9,43 +9,48 @@ type Props = {
   blocked: boolean;
   sendError: string;
   sendMessage: FormEventHandler<HTMLFormElement>;
+  sendQuickMessage: (text: string) => void;
+  requestManager: () => void;
+  quickDisabled: boolean;
+  hasActiveTicket: boolean;
 };
 
 const suggestions = [
   { label: "Доставка", text: "Какие есть варианты доставки?" },
   { label: "Оплата", text: "Какие способы оплаты доступны?" },
-  { label: "Позвать менеджера", text: "Позовите менеджера, пожалуйста" },
 ];
 
 export function MessageComposer({
   draft, setDraft, sending, tooLong, blocked, sendError, sendMessage,
+  sendQuickMessage, requestManager, quickDisabled, hasActiveTicket,
 }: Props) {
-  const input = useRef<HTMLTextAreaElement>(null);
-
   return (
     <form className={styles.composer} onSubmit={sendMessage}>
       <div className={styles.suggestions} role="group" aria-label="Подсказки для сообщения">
-        {suggestions.map(({ label, text }) => (
+        {!hasActiveTicket && suggestions.map(({ label, text }) => (
           <button
             key={label}
             type="button"
-            disabled={sending}
-            onClick={() => {
-              setDraft(text);
-              input.current?.focus();
-            }}
+            disabled={sending || quickDisabled}
+            onClick={() => sendQuickMessage(text)}
           >
             {label}
           </button>
         ))}
+        <button
+          type="button"
+          disabled={sending || quickDisabled}
+          onClick={hasActiveTicket ? () => sendQuickMessage("Какой статус моей заявки?") : requestManager}
+        >
+          {hasActiveTicket ? "Статус заявки" : "Позвать менеджера"}
+        </button>
       </div>
       <label htmlFor="message">Сообщение</label>
       <div className={styles.controls}>
         <textarea
-          ref={input}
           id="message"
           rows={2}
-          placeholder="Введите сообщение"
+          placeholder={hasActiveTicket ? "Напишите уточнение для менеджера" : "Введите сообщение"}
           value={draft}
           readOnly={sending}
           aria-invalid={tooLong}
