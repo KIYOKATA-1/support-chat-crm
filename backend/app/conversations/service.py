@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from ..products.models import Product
 from ..tickets.service import get_or_create_ticket
-from .assistant import TOPIC_PATTERNS, decide_reply, product_sources
-from .catalog import BUDGET_QUESTION, COMPARE, browse_reply, compare_reply
+from .assistant import TOPIC_PATTERNS, delivery_tariff_reply
+from .catalog import BUDGET_QUESTION, COMPARE, browse_reply, compare_reply, format_price, format_stock
 from .models import Conversation, Message
 
 
@@ -92,9 +92,13 @@ def product_reply(product: Product | None, question: str) -> str | None:
     if product is None:
         return CHOOSE_PRODUCT
 
-    replies = product_sources(product)
     if topics:
-        return f"{product.name}. " + " ".join(replies[f"product.{topic}"] for topic in topics)
+        replies = {
+            "price_kzt": f"Цена - {format_price(product.price_kzt)}.",
+            "stock_quantity": format_stock(product.stock_quantity),
+            "engine_cc": f"Объём двигателя - {product.engine_cc} см³.",
+        }
+        return f"{product.name}. " + " ".join(replies[topic] for topic in topics)
     return f"Что вы хотите узнать о {product.name}?"
 
 
@@ -152,7 +156,7 @@ def create_message(
             else:
                 reply = None if pending or store_question else product_reply(product, normalized)
                 if reply is None:
-                    reply, clarification = decide_reply(session, product, content, history)
+                    reply, clarification = delivery_tariff_reply(session, content, history)
 
     if reply is None:
         ticket = get_or_create_ticket(session, conversation_id, request_text)
