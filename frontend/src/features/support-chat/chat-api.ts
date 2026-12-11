@@ -7,7 +7,7 @@ type Conversation = {
 export type Message = {
   id: number;
   conversation_id: number;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "manager";
   content: string;
   created_at: string;
 };

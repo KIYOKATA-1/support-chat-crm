@@ -110,7 +110,7 @@ def create_message(
     normalized = content.casefold().replace("ё", "е").strip(" \t\r\n!.,?…")
     history = list(reversed(list(session.scalars(
         select(Message)
-        .where(Message.conversation_id == conversation_id)
+        .where(Message.conversation_id == conversation_id, Message.role != "manager")
         .order_by(Message.id.desc())
         .limit(6)
     ))))

@@ -27,6 +27,6 @@ class MessageResponse(BaseModel):
 
     id: int
     conversation_id: int
-    role: Literal["user", "assistant"]
+    role: Literal["user", "assistant", "manager"]
     content: str
     created_at: datetime

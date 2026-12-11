@@ -4,6 +4,16 @@ import {
 } from "../chat-api";
 
 const maxLength = 2000;
+const refreshInterval = 2500;
+
+function mergeMessages(current: Message[], received: Message[]) {
+  const known = new Set(current.map(({ id }) => id));
+  const additions = received.filter(({ id }) => !known.has(id));
+  if (!additions.length) return current;
+  return [...current, ...additions].sort((a, b) =>
+    Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id
+  );
+}
 
 function readLastConversation(storageKey: string) {
   try {
@@ -22,7 +32,7 @@ function rememberConversation(storageKey: string, id: number | null) {
   }
 }
 
-export function useSupportChat(storageKey: string, productId: number | null) {
+export function useSupportChat(storageKey: string, productId: number | null, visible: boolean) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -67,6 +77,34 @@ export function useSupportChat(storageKey: string, productId: number | null) {
     return () => controller.abort();
   }, [historyAttempt, productId, storageKey]);
 
+  useEffect(() => {
+    if (!visible || loading || historyFailed) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function refresh() {
+      const id = conversationId.current;
+      try {
+        if (id !== null) {
+          const received = await readMessages(id, controller.signal);
+          if (!controller.signal.aborted && conversationId.current === id && received) {
+            setMessages((current) => mergeMessages(current, received));
+          }
+        }
+      } catch {
+        // A transient refresh failure leaves existing messages available.
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, refreshInterval);
+      }
+    }
+
+    void refresh();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [visible, loading, historyFailed, productId, storageKey]);
+
   function retryHistory() {
     setHistoryFailed(false);
     setLoading(true);
@@ -103,7 +141,7 @@ export function useSupportChat(storageKey: string, productId: number | null) {
         );
         return;
       }
-      setMessages((current) => [...current, ...received]);
+      setMessages((current) => mergeMessages(current, received));
       setDraft("");
     } catch {
       if (!controller.signal.aborted) {

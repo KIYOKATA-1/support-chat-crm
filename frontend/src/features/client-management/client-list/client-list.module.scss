@@ -1,42 +1,67 @@
-.management {
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.forms {
   display: grid;
   gap: 1rem;
-  width: min(100%, 29rem);
-  margin-top: 1rem;
+  min-width: 0;
+}
 
-  button {
-    padding: 0.6rem 0.8rem;
-    border: 1px solid transparent;
-    border-radius: 0.6rem;
-    background: #1a5847;
-    color: #fff;
-    cursor: pointer;
-    font: inherit;
+.form,
+.directory {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  border: 1px solid var(--manager-border);
+  border-radius: 1rem;
+  background: var(--manager-surface);
+  box-shadow: 0 1rem 2rem #060e2035;
+
+  h2 {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+  }
+}
+
+.management button {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--manager-border);
+  border-radius: 0.55rem;
+  background: #213b5e;
+  color: var(--manager-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+
+  &:hover:not(:disabled) {
+    border-color: var(--manager-accent);
   }
 
-  button:disabled {
+  &[type="submit"] {
+    width: fit-content;
+    border-color: transparent;
+    background: var(--manager-accent);
+    color: #08172c;
+
+    &:hover:not(:disabled) {
+      background: #93c5fd;
+    }
+  }
+
+  &:disabled {
     opacity: 0.65;
     cursor: wait;
   }
 }
 
-.form,
-.list li {
-  padding: 0.85rem;
-  border: 1px solid #ccd8d2;
-  border-radius: 0.75rem;
-  background: #f5f8f6;
-}
-
 .form {
-  h2 {
-    margin: 0 0 0.65rem;
-    font-size: 1.05rem;
-  }
-
   fieldset {
     display: grid;
-    gap: 0.65rem;
+    gap: 0.8rem;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -45,18 +70,28 @@
 
   label {
     display: grid;
-    gap: 0.25rem;
+    gap: 0.35rem;
+    font-size: 0.9rem;
   }
 
   input {
     width: 100%;
-    padding: 0.55rem;
-    border: 1px solid #a5b9af;
-    border-radius: 0.45rem;
-    background: #fff;
-    color: inherit;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #527ba3;
+    border-radius: 0.55rem;
+    background: var(--manager-inset);
+    color: var(--manager-text);
     font: inherit;
   }
+
+  small {
+    color: var(--manager-muted);
+  }
+}
+
+.directory > p,
+.management > [role="status"] {
+  color: var(--manager-muted);
 }
 
 .list {
@@ -68,12 +103,16 @@
 
   li {
     display: grid;
-    gap: 0.35rem;
+    gap: 0.4rem;
+    padding: 0.8rem;
+    border: 1px solid var(--manager-border);
+    border-radius: 0.7rem;
+    background: var(--manager-inset);
     overflow-wrap: anywhere;
   }
 
   span {
-    color: #425e54;
+    color: var(--manager-muted);
     font-size: 0.85rem;
   }
 }
@@ -81,10 +120,21 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.45rem;
+}
+
+.management .danger {
+  border-color: #b480893d;
+  background: #382b40;
+  color: var(--manager-danger);
 }
 
 .error {
   margin: 0;
-  color: #a12c24;
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

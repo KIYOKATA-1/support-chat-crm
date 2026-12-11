@@ -9,7 +9,7 @@ export type Ticket = {
 
 export type TicketDetail = Ticket & {
   product: { id: number; sku: string; name: string } | null;
-  messages: { id: number; role: "user" | "assistant"; content: string }[];
+  messages: Message[];
 };
 
 export async function listTickets(signal: AbortSignal): Promise<Ticket[]> {
@@ -22,4 +22,27 @@ export async function readTicket(id: number, signal: AbortSignal): Promise<Ticke
   const response = await fetch(`${ticketsUrl}/${id}`, { cache: "no-store", signal });
   if (!response.ok) throw new Error("Ticket request failed");
   return response.json();
+}
+import type { Message } from "../support-chat/chat-api";
+
+
+async function updateTicket(id: number, path: "messages" | "close", content?: string): Promise<TicketDetail> {
+  const response = await fetch(`${ticketsUrl}/${id}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Manager-Request": "1" },
+    body: content === undefined ? undefined : JSON.stringify({ content }),
+  });
+  if (response.status === 409) throw new Error("Заявка уже закрыта.");
+  if (!response.ok) {
+    throw new Error(path === "messages" ? "Не удалось отправить ответ." : "Не удалось закрыть заявку.");
+  }
+  return response.json();
+}
+
+export function sendTicketReply(id: number, content: string) {
+  return updateTicket(id, "messages", content);
+}
+
+export function closeTicket(id: number) {
+  return updateTicket(id, "close");
 }

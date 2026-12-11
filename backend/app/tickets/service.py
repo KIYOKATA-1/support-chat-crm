@@ -7,6 +7,10 @@ from .models import ACTIVE_TICKET_STATUSES, Ticket
 from .schemas import TicketDetail, TicketResponse
 
 
+class TicketClosed(Exception):
+    pass
+
+
 def get_or_create_ticket(
     session: Session, conversation_id: int, request_text: str
 ) -> Ticket:
@@ -50,7 +54,7 @@ def read_ticket(session: Session, ticket_id: int) -> TicketDetail | None:
     ticket, product = row
     messages = list(session.scalars(
         select(Message)
-        .where(Message.conversation_id == ticket.conversation_id)
+        .where(Message.ticket_id == ticket.id, Message.role == "manager")
         .order_by(Message.created_at, Message.id)
     ))
     return TicketDetail(
@@ -58,3 +62,33 @@ def read_ticket(session: Session, ticket_id: int) -> TicketDetail | None:
         product=product,
         messages=messages,
     )
+
+
+def reply_to_ticket(session: Session, ticket_id: int, content: str) -> TicketDetail | None:
+    ticket = session.get(Ticket, ticket_id, with_for_update=True)
+    if ticket is None:
+        return None
+    if ticket.status == "closed":
+        raise TicketClosed
+
+    session.add(Message(
+        conversation_id=ticket.conversation_id,
+        ticket_id=ticket.id,
+        role="manager",
+        content=content,
+    ))
+    if ticket.status == "new":
+        ticket.status = "in_progress"
+    detail = read_ticket(session, ticket.id)
+    session.commit()
+    return detail
+
+
+def close_ticket(session: Session, ticket_id: int) -> TicketDetail | None:
+    ticket = session.get(Ticket, ticket_id, with_for_update=True)
+    if ticket is None:
+        return None
+    ticket.status = "closed"
+    detail = read_ticket(session, ticket.id)
+    session.commit()
+    return detail

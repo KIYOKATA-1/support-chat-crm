@@ -12,7 +12,7 @@ type Props = {
 
 export function ChatPanel({ storageKey, product, visible, onClose }: Props) {
   const { messages, loading, historyFailed, retryHistory, ...composer } =
-    useSupportChat(storageKey, product?.id ?? null);
+    useSupportChat(storageKey, product?.id ?? null, visible);
 
   return (
     <div className={styles.chat}>

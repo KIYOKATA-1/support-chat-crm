@@ -3,6 +3,7 @@ import type { Message } from "../../chat-api";
 import styles from "./message-list.module.scss";
 
 const timeFormat = new Intl.DateTimeFormat("ru", { timeStyle: "short" });
+const senderLabels = { user: "Вы", assistant: "Бот поддержки", manager: "Менеджер" };
 
 type Props = {
   messages: Message[];
@@ -57,7 +58,7 @@ export function MessageList({ messages, visible, loading, historyFailed, retryHi
             >
               <div className={styles.meta}>
                 <span>
-                  {message.role === "user" ? "Вы" : "Бот поддержки"}
+                  {senderLabels[message.role]}
                 </span>
                 <time dateTime={message.created_at}>
                   {timeFormat.format(new Date(message.created_at))}

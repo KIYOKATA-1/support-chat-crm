@@ -26,11 +26,15 @@ class Conversation(Base):
 class Message(Base):
     __tablename__ = "messages"
     __table_args__ = (
-        CheckConstraint("role IN ('user', 'assistant')", name="ck_messages_role"),
+        CheckConstraint("role IN ('user', 'assistant', 'manager')", name="ck_messages_role"),
+        CheckConstraint("(role = 'manager') = (ticket_id IS NOT NULL)", name="ck_messages_manager_ticket"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), index=True)
+    ticket_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tickets.id", name="fk_messages_ticket_id_tickets"), index=True,
+    )
     role: Mapped[str] = mapped_column(String(9))
     content: Mapped[str] = mapped_column(Text)
     is_clarification: Mapped[bool] = mapped_column(server_default=false())
