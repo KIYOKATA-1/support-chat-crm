@@ -38,7 +38,7 @@ export function ChatPanel({ product, visible, onClose, onResetProduct }: Props) 
         historyFailed={historyFailed}
         retryHistory={retryHistory}
       />
-      <MessageComposer {...composer} hasSelectedProduct={product !== null} />
+      <MessageComposer {...composer} />
     </div>
   );
 }

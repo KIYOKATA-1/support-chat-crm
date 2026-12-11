@@ -9,23 +9,18 @@ type Props = {
   blocked: boolean;
   sendError: string;
   sendMessage: FormEventHandler<HTMLFormElement>;
-  hasSelectedProduct: boolean;
 };
 
+const suggestions = [
+  { label: "Доставка", text: "Какие есть варианты доставки?" },
+  { label: "Оплата", text: "Какие способы оплаты доступны?" },
+  { label: "Позвать менеджера", text: "Позовите менеджера, пожалуйста" },
+];
+
 export function MessageComposer({
-  draft, setDraft, sending, tooLong, blocked, sendError, sendMessage, hasSelectedProduct,
+  draft, setDraft, sending, tooLong, blocked, sendError, sendMessage,
 }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
-  const suggestions = [
-    { label: "Подобрать по бюджету", text: "Подбери мотоцикл" },
-    {
-      label: "Сравнить модели",
-      text: hasSelectedProduct
-        ? "Сравни выбранный мотоцикл с Avenue 400."
-        : "Сравни Street 250 с Avenue 400.",
-    },
-    { label: "Узнать условия покупки", text: "Сколько стоит доставка?" },
-  ];
 
   return (
     <form className={styles.composer} onSubmit={sendMessage}>
