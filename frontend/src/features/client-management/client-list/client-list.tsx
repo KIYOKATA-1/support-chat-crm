@@ -90,9 +90,9 @@ export function ClientList() {
                 </label>
                 <label>
                   Пароль
-                  <input name="password" type="password" autoComplete="new-password" required minLength={15} maxLength={1024} aria-describedby="client-password-hint" />
+                  <input name="password" type="password" autoComplete="new-password" required minLength={5} maxLength={15} aria-describedby="client-password-hint" />
                 </label>
-                <small id="client-password-hint">От 15 до 1024 символов.</small>
+                <small id="client-password-hint">От 5 до 15 символов.</small>
                 <button type="submit">Добавить клиента</button>
               </fieldset>
             </form>

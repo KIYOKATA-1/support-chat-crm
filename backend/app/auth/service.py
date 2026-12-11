@@ -29,7 +29,7 @@ def get_session_user(db: Session, session_id: str | None) -> User | None:
 
 
 def authenticate(db: Session, username: str, password: str) -> User | None:
-    if not 1 <= len(password) <= 1024:
+    if not 1 <= len(password) <= 15:
         return None
 
     user = db.scalar(select(User).where(User.username == username))

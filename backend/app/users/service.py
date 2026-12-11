@@ -38,8 +38,8 @@ def create_client(db: Session, username: str, password: str, manager_id: int) ->
 
     if not username:
         raise InvalidClient("Username is required")
-    if not 15 <= len(password) <= 1024:
-        raise InvalidClient("Password must contain 15 to 1024 characters")
+    if not 5 <= len(password) <= 15:
+        raise InvalidClient("Password must contain 5 to 15 characters")
 
     client = User(
         username=username,

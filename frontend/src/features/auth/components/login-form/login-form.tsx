@@ -77,7 +77,7 @@ export function LoginForm() {
               name="password"
               type="password"
               autoComplete="current-password"
-              maxLength={1024}
+              maxLength={15}
               required
             />
           </label>
