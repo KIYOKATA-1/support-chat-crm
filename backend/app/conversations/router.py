@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from ..auth.dependencies import require_client
 from ..db import DatabaseSession
+from ..products.models import Product
 from ..users.models import User
 from . import service
 from .models import Conversation, Message
-from .schemas import ConversationResponse, MessageCreate, MessageResponse
+from .schemas import ConversationCreate, ConversationResponse, MessageCreate, MessageResponse
 
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -23,8 +24,17 @@ def conversation_not_found() -> HTTPException:
 
 
 @router.post("", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
-def create_conversation(session: DatabaseSession, client: CurrentClient) -> Conversation:
-    return service.create_conversation(session, client.id)
+def create_conversation(
+    session: DatabaseSession, client: CurrentClient, body: ConversationCreate | None = None
+) -> Conversation:
+    product_id = body.product_id if body else None
+    if product_id is not None:
+        product = session.get(
+            Product, product_id, with_for_update={"read": True, "key_share": True}
+        )
+        if product is None:
+            raise HTTPException(status_code=404, detail="Product not found")
+    return service.create_conversation(session, client.id, product_id)
 
 
 @router.get("/{id}", response_model=ConversationResponse)

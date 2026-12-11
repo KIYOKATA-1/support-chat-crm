@@ -1,12 +1,12 @@
 "use client";
 
 import { Cabinet } from "@/features/auth/components/cabinet/cabinet";
-import { ChatWidget } from "@/features/support-chat/components/chat-widget/chat-widget";
+import { MotorcycleCatalog } from "@/features/catalog/motorcycle-catalog";
 
 export default function ClientPage() {
   return (
-    <Cabinet roleId={1} title="Кабинет клиента">
-      {({ username }) => <ChatWidget key={username} username={username} />}
+    <Cabinet roleId={1} title="Кабинет клиента" wide>
+      {({ username }) => <MotorcycleCatalog key={username} username={username} />}
     </Cabinet>
   );
 }

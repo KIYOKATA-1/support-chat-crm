@@ -1,0 +1,66 @@
+.catalog {
+  width: min(100%, 68rem);
+  padding-bottom: 5rem;
+
+  h2 {
+    margin: 0 0 1rem;
+  }
+
+  button {
+    padding: 0.65rem 1rem;
+    border: 1px solid #347d68;
+    border-radius: 0.6rem;
+    background: #fff;
+    color: #153b32;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+
+    &:hover {
+      background: #e5f0eb;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #347d68;
+      outline-offset: 3px;
+    }
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  border: 1px solid #ccd8d2;
+  border-radius: 1rem;
+  background: #fff;
+
+  h3, p {
+    margin: 0;
+  }
+
+  button {
+    justify-self: start;
+    margin-top: 0.4rem;
+  }
+}
+
+.details {
+  color: #4b625a;
+  font-size: 0.9rem;
+}
+
+.price {
+  font-weight: 700;
+  font-size: 1.2rem;
+}

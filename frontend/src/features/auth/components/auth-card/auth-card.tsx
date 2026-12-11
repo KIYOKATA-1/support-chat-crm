@@ -6,12 +6,13 @@ type Props = {
   title: string;
   children: ReactNode;
   error: string;
+  wide?: boolean;
   extra?: ReactNode;
 };
 
-export function AuthCard({ headingId, title, children, error, extra }: Props) {
+export function AuthCard({ headingId, title, children, error, extra, wide }: Props) {
   return (
-    <main className={styles.page}>
+    <main className={wide ? `${styles.page} ${styles.wide}` : styles.page}>
       <section className={styles.card} aria-labelledby={headingId}>
         <header className={styles.header}>
           <p>Miracle</p>

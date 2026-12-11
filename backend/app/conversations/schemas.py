@@ -1,13 +1,18 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+
+class ConversationCreate(BaseModel):
+    product_id: Annotated[int, Field(strict=True, gt=0)] | None = None
 
 
 class ConversationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    product_id: int | None
     created_at: datetime
 
 

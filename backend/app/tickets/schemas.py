@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from ..conversations.schemas import MessageResponse
+
 
 class TicketResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -12,3 +14,16 @@ class TicketResponse(BaseModel):
     request_text: str
     status: Literal["new", "in_progress", "closed"]
     created_at: datetime
+
+
+class TicketProduct(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    sku: str
+    name: str
+
+
+class TicketDetail(TicketResponse):
+    product: TicketProduct | None
+    messages: list[MessageResponse]

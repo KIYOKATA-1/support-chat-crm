@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..model_base import Base
@@ -12,6 +12,10 @@ class Conversation(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", name="fk_conversations_user_id_users", ondelete="SET NULL"),
+        index=True,
+    )
+    product_id: Mapped[int | None] = mapped_column(
+        ForeignKey("products.id", name="fk_conversations_product_id_products", ondelete="SET NULL"),
         index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -29,6 +33,7 @@ class Message(Base):
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), index=True)
     role: Mapped[str] = mapped_column(String(9))
     content: Mapped[str] = mapped_column(Text)
+    is_clarification: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

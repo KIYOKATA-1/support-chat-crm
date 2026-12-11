@@ -1,20 +1,26 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChatPanel } from "../chat-panel/chat-panel";
 import styles from "./chat-widget.module.scss";
 
-export function ChatWidget({ username }: { username: string }) {
-  const [open, setOpen] = useState(false);
+type Props = {
+  username: string;
+  product: { id: number; name: string } | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+export function ChatWidget({ username, product, open, onOpenChange }: Props) {
   const [started, setStarted] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  function close() {
-    setOpen(false);
+  const close = useCallback(() => {
+    onOpenChange(false);
     trigger.current?.focus();
-  }
+  }, [onOpenChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -29,7 +35,7 @@ export function ChatWidget({ username }: { username: string }) {
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [open]);
+  }, [close, open, product?.id]);
 
   return (
     <div className={styles.widget}>
@@ -42,9 +48,11 @@ export function ChatWidget({ username }: { username: string }) {
         role="region"
         aria-label="Чат поддержки"
       >
-        {started && (
+        {(started || product) && (
           <ChatPanel
-            storageKey={`support-chat.conversation-id:client:${username}`}
+            key={product?.id ?? "general"}
+            product={product}
+            storageKey={`support-chat.conversation-id:client:${username}${product ? `:${product.id}` : ""}`}
             visible={open}
             onClose={close}
           />
@@ -60,7 +68,7 @@ export function ChatWidget({ username }: { username: string }) {
           if (open) close();
           else {
             setStarted(true);
-            setOpen(true);
+            onOpenChange(true);
           }
         }}
       >

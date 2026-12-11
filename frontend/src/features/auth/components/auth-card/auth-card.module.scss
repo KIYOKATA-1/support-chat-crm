@@ -7,6 +7,15 @@
   color: #202c29;
 }
 
+.wide {
+  align-content: start;
+  gap: 1.5rem;
+
+  .card {
+    width: min(100%, 68rem);
+  }
+}
+
 .card {
   width: min(100%, 29rem);
   border: 1px solid #ccd8d2;

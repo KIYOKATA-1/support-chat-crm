@@ -5,18 +5,22 @@ import styles from "./chat-panel.module.scss";
 
 type Props = {
   storageKey: string;
+  product: { id: number; name: string } | null;
   visible: boolean;
   onClose: () => void;
 };
 
-export function ChatPanel({ storageKey, visible, onClose }: Props) {
+export function ChatPanel({ storageKey, product, visible, onClose }: Props) {
   const { messages, loading, historyFailed, retryHistory, ...composer } =
-    useSupportChat(storageKey);
+    useSupportChat(storageKey, product?.id ?? null);
 
   return (
     <div className={styles.chat}>
       <header className={styles.header}>
-        <h2>Чат поддержки</h2>
+        <div>
+          <h2>Чат поддержки</h2>
+          {product && <p className={styles.context}>Мотоцикл: {product.name}</p>}
+        </div>
         <button type="button" className={styles.close} onClick={onClose} aria-label="Закрыть чат">
           ×
         </button>
@@ -29,7 +33,7 @@ export function ChatPanel({ storageKey, visible, onClose }: Props) {
         historyFailed={historyFailed}
         retryHistory={retryHistory}
       />
-      <MessageComposer {...composer} />
+      <MessageComposer {...composer} hasSelectedProduct={product !== null} />
     </div>
   );
 }

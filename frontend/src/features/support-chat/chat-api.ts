@@ -1,6 +1,7 @@
 type Conversation = {
   id: number;
   created_at: string;
+  product_id: number | null;
 };
 
 export type Message = {
@@ -23,8 +24,15 @@ export async function listConversations(signal: AbortSignal): Promise<Conversati
   return response.json();
 }
 
-export async function createConversation(signal: AbortSignal): Promise<Conversation> {
-  const response = await fetch(conversationsUrl, { method: "POST", signal });
+export async function createConversation(
+  productId: number | null, signal: AbortSignal,
+): Promise<Conversation> {
+  const response = await fetch(conversationsUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ product_id: productId }),
+    signal,
+  });
   if (!response.ok) throw new Error("Conversation request failed");
   return response.json();
 }

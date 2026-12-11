@@ -62,3 +62,24 @@
     padding-inline: 0.5rem;
   }
 }
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+
+  button {
+    border: 1px solid #a5c9ba;
+    border-radius: 0.85rem;
+    padding: 0.3rem 0.55rem;
+    background: #f3faf6;
+    color: #153b32;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #e2f1e8;
+    }
+  }
+}

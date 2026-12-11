@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
 
   async rewrites() {
     return [
+      { source: "/api/products", destination: `${apiUrl}/products` },
       {
         source: "/api/conversations/:path*",
         destination: `${apiUrl}/conversations/:path*`,
@@ -19,8 +20,8 @@ const nextConfig: NextConfig = {
         destination: `${apiUrl}/manager/auth/:path*`,
       },
       {
-        source: "/api/manager/tickets",
-        destination: `${apiUrl}/manager/tickets`,
+        source: "/api/manager/tickets/:path*",
+        destination: `${apiUrl}/manager/tickets/:path*`,
       },
       {
         source: "/api/manager/users/:path*",

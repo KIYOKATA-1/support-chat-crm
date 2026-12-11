@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { listTickets, readTicket, type Ticket, type TicketDetail } from "../../tickets-api";
 import styles from "./ticket-inbox.module.scss";
 
-const sourceLabels = { web: "Веб-чат", whatsapp: "WhatsApp" };
 const statusLabels = { new: "Новая", in_progress: "В работе", closed: "Закрыта" };
 
 function TicketCard({ id }: { id: number }) {
@@ -29,7 +28,9 @@ function TicketCard({ id }: { id: number }) {
   return (
     <article className={styles.card} aria-labelledby="ticket-heading">
       <h3 id="ticket-heading">Заявка №{ticket.id}</h3>
-      <p><strong>{sourceLabels[ticket.source]}</strong> · {statusLabels[ticket.status]}</p>
+      <p>{statusLabels[ticket.status]}</p>
+      <p>Мотоцикл: {ticket.product ? `${ticket.product.name} (${ticket.product.sku})` : "Не выбран"}</p>
+      <h4>Вопрос клиента</h4>
       <p className={styles.message}>{ticket.request_text}</p>
       <h4>История диалога</h4>
       <ol>
@@ -76,7 +77,7 @@ export function TicketInbox() {
                 aria-pressed={ticket.id === selected}
                 onClick={() => setSelected(ticket.id === selected ? null : ticket.id)}
               >
-                <strong>№{ticket.id} · {sourceLabels[ticket.source]}</strong>
+                <strong>№{ticket.id}</strong>
                 <span>{statusLabels[ticket.status]}</span>
                 <span className={styles.message}>{ticket.request_text}</span>
               </button>

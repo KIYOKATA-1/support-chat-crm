@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   createConversation, listConversations, postMessage, readMessages, type Message,
 } from "../chat-api";
+import { error } from "console";
 
 const maxLength = 2000;
 
@@ -18,11 +19,11 @@ function rememberConversation(storageKey: string, id: number | null) {
     if (id === null) localStorage.removeItem(storageKey);
     else localStorage.setItem(storageKey, String(id));
   } catch {
-    // The server can restore the latest conversation when storage is unavailable.
+    error
   }
 }
 
-export function useSupportChat(storageKey: string) {
+export function useSupportChat(storageKey: string, productId: number | null) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -46,8 +47,9 @@ export function useSupportChat(storageKey: string) {
         const conversations = await listConversations(controller.signal);
         if (controller.signal.aborted) return;
 
-        const remembered = readLastConversation(storageKey);
-        const selected = conversations.find(({ id }) => id === remembered) ?? conversations[0];
+        const matching = conversations.filter(({ product_id }) => product_id === productId);
+        const remembered = productId === null ? readLastConversation(storageKey) : null;
+        const selected = matching.find(({ id }) => id === remembered) ?? matching[0];
         const restored = selected ? await readMessages(selected.id, controller.signal) : null;
         if (controller.signal.aborted) return;
 
@@ -64,7 +66,7 @@ export function useSupportChat(storageKey: string) {
 
     void restoreHistory();
     return () => controller.abort();
-  }, [historyAttempt, storageKey]);
+  }, [historyAttempt, productId, storageKey]);
 
   function retryHistory() {
     setHistoryFailed(false);
@@ -84,7 +86,7 @@ export function useSupportChat(storageKey: string) {
     try {
       let id = conversationId.current;
       if (id === null) {
-        const conversation = await createConversation(controller.signal);
+        const conversation = await createConversation(productId, controller.signal);
         if (controller.signal.aborted) return;
         id = conversation.id;
         conversationId.current = id;

@@ -3,11 +3,12 @@ const ticketsUrl = "/api/manager/tickets";
 export type Ticket = {
   id: number;
   request_text: string;
-  source: "web" | "whatsapp";
+  conversation_id: number;
   status: "new" | "in_progress" | "closed";
 };
 
 export type TicketDetail = Ticket & {
+  product: { id: number; sku: string; name: string } | null;
   messages: { id: number; role: "user" | "assistant"; content: string }[];
 };
 

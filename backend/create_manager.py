@@ -25,8 +25,8 @@ def main() -> None:
             raise SystemExit("Логин должен содержать не больше 128 символов.")
 
         password = getpass("Новый пароль: ")
-        if not 5 <= len(password) <= 1024:
-            raise SystemExit("Пароль должен содержать от 5 до 1024 символов.")
+        if not 5 <= len(password) <= 15:
+            raise SystemExit("Пароль должен содержать от 5 до 15 символов.")
         if password != getpass("Повтори пароль: "):
             raise SystemExit("Пароли не совпадают.")
 

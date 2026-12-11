@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from .conversations.router import router as conversations_router
 from .db import engine
 from .auth.router import router as auth_router
+from .products.router import router as products_router
 from .tickets.router import router as tickets_router
 from .users.router import router as users_router
 
@@ -19,6 +20,7 @@ app.add_middleware(
 app.include_router(conversations_router)
 app.include_router(auth_router)
 app.include_router(tickets_router)
+app.include_router(products_router)
 app.include_router(users_router)
 
 

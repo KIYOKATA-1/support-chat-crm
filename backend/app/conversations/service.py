@@ -1,24 +1,13 @@
+import re
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..products.models import Product
 from ..tickets.service import get_or_create_ticket
-from .intent_classifier import predict_intent
+from .assistant import TOPIC_PATTERNS, decide_reply, product_sources
+from .catalog import COMPARE, browse_reply, compare_reply
 from .models import Conversation, Message
-
-
-INTENT_REPLIES: dict[str, str] = {
-    "delivery": "Подскажите ваш город и удобный способ получения: курьером или самовывозом.",
-    "payment": (
-        "Уточните, пожалуйста: вы хотите узнать о способах оплаты, "
-        "получить чек или сообщить о проблеме с платежом?"
-    ),
-    "return": "Хотите вернуть товар или обменять его? Укажите причину, чтобы уточнить порядок действий.",
-    "order_status": (
-        "Я пока не могу проверить статус конкретного заказа. "
-        "За актуальным статусом можно обратиться к менеджеру."
-    ),
-    "other": "Можете уточнить вопрос? Я могу помочь с доставкой, оплатой и возвратом.",
-}
 
 
 GREETINGS = {
@@ -52,8 +41,10 @@ def require_conversation(
     return conversation
 
 
-def create_conversation(session: Session, user_id: int) -> Conversation:
-    conversation = Conversation(user_id=user_id)
+def create_conversation(
+    session: Session, user_id: int, product_id: int | None = None
+) -> Conversation:
+    conversation = Conversation(user_id=user_id, product_id=product_id)
     session.add(conversation)
     session.commit()
     return conversation
@@ -78,27 +69,95 @@ def list_messages(session: Session, conversation_id: int, user_id: int) -> list[
     return list(session.scalars(statement))
 
 
+MANAGER_REQUEST = re.compile(
+    r"\b(?:позови(?:те)?|пригласи(?:те)?|подключи(?:те)?|позвать|пригласить|"
+    r"соедини(?:те)?|переключи(?:те)?|свяжи(?:те)?|связаться|поговорить|пообщаться|"
+    r"нуж[еа]н|хочу|дайте|попросите)\b[^.!?\n]{0,65}"
+    r"\b(?:менеджер\w*|оператор\w*|сотрудник\w*|(?:жив\w*\s+)?консультант\w*|человек\w*)\b"
+    r"|^(?:менеджер|оператор|консультант)[ау]?(?:\s+пожалуйста)?$"
+)
+PRODUCT_QUESTIONS = (
+    ("price_kzt", re.compile(r"\b(?:сколько\s+стоит\w*|цен[ауые]|стоимост[ьи])\b")),
+    ("stock_quantity", re.compile(r"\b(?:в\s+наличии|наличие|остат(?:ок|ки))\b")),
+    ("engine_cc", re.compile(r"\b(?:объем\b.*\b(?:двигателя|мотора)|сколько\s+кубов)\b")),
+)
+CHOOSE_PRODUCT = "О каком мотоцикле вопрос? Выберите модель в каталоге и нажмите «Спросить о мотоцикле»."
+
+
+def product_reply(product: Product | None, question: str) -> str | None:
+    topics = [topic for topic, pattern in PRODUCT_QUESTIONS if pattern.search(question)]
+    if not topics and "вопрос по мотоциклу" not in question:
+        return None
+
+    if product is None:
+        return CHOOSE_PRODUCT
+
+    replies = product_sources(product)
+    if topics:
+        return f"{product.name}. " + " ".join(replies[f"product.{topic}"] for topic in topics)
+    return f"Что вы хотите узнать о {product.name}?"
+
+
 def create_message(
     session: Session, conversation_id: int, user_id: int, content: str
 ) -> list[Message]:
-    require_conversation(session, conversation_id, user_id, lock=True)
+    conversation = require_conversation(session, conversation_id, user_id, lock=True)
 
-    normalized = content.casefold().strip(" \t\r\n!.,?…")
+    normalized = content.casefold().replace("ё", "е").strip(" \t\r\n!.,?…")
+    history = list(reversed(list(session.scalars(
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.id.desc())
+        .limit(6)
+    ))))
+    pending = bool(history and history[-1].is_clarification)
+    clarification = False
+    request_text = history[-2].content if pending and len(history) >= 2 else content
 
-    if normalized in GREETINGS:
+    manager_request = MANAGER_REQUEST.search(normalized)
+    if manager_request:
+        reply = None
+        if not pending and not normalized[manager_request.end():].strip(" ,"):
+            request_text = next(
+                (
+                    message.content for message in reversed(history)
+                    if message.role == "user"
+                    and not MANAGER_REQUEST.search(message.content.casefold().replace("ё", "е"))
+                    and message.content.casefold().strip(" !.,?…") not in GREETINGS
+                ),
+                content,
+            )
+    elif normalized in GREETINGS and not pending:
         reply = "Здравствуйте! Чем могу помочь?"
     else:
-        intent = predict_intent(content)
-
-        if intent == "manager":
-            ticket = get_or_create_ticket(session, conversation_id, content)
-            reply = f"Заявка №{ticket.id} для менеджера зарегистрирована."
+        product = (
+            session.get(Product, conversation.product_id)
+            if conversation.product_id is not None else None
+        )
+        store_question = any(re.search(pattern, normalized) for pattern in TOPIC_PATTERNS.values())
+        previous_comparison = (
+            request_text.casefold().replace("ё", "е")
+            if pending and COMPARE.search(request_text.casefold()) else None
+        )
+        if previous_comparison or COMPARE.search(normalized):
+            reply, clarification = compare_reply(session, normalized, product, previous_comparison)
         else:
-            reply = INTENT_REPLIES.get(intent, INTENT_REPLIES["other"])
+            reply = None if pending or store_question else browse_reply(session, normalized)
+            if reply is None and not pending and not store_question:
+                reply = product_reply(product, normalized)
+            if reply is None:
+                reply, clarification = decide_reply(session, product, content, history)
+
+    if reply is None:
+        ticket = get_or_create_ticket(session, conversation_id, request_text)
+        reply = f"Заявка №{ticket.id} для менеджера зарегистрирована."
 
     messages = [
         Message(conversation_id=conversation_id, role="user", content=content),
-        Message(conversation_id=conversation_id, role="assistant", content=reply),
+        Message(
+            conversation_id=conversation_id, role="assistant", content=reply,
+            is_clarification=clarification,
+        ),
     ]
     session.add_all(messages)
     session.commit()

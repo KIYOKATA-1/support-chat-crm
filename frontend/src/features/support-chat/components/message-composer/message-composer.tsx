@@ -1,4 +1,4 @@
-import type { FormEventHandler } from "react";
+import { useRef, type FormEventHandler } from "react";
 import styles from "./message-composer.module.scss";
 
 type Props = {
@@ -9,16 +9,45 @@ type Props = {
   blocked: boolean;
   sendError: string;
   sendMessage: FormEventHandler<HTMLFormElement>;
+  hasSelectedProduct: boolean;
 };
 
 export function MessageComposer({
-  draft, setDraft, sending, tooLong, blocked, sendError, sendMessage,
+  draft, setDraft, sending, tooLong, blocked, sendError, sendMessage, hasSelectedProduct,
 }: Props) {
+  const input = useRef<HTMLTextAreaElement>(null);
+  const suggestions = [
+    { label: "Подобрать по бюджету", text: "Подбери мотоцикл до 2,5 млн ₸." },
+    {
+      label: "Сравнить модели",
+      text: hasSelectedProduct
+        ? "Сравни выбранный мотоцикл с Avenue 400."
+        : "Сравни Street 250 с Avenue 400.",
+    },
+    { label: "Узнать условия покупки", text: "Сколько стоит доставка?" },
+  ];
+
   return (
     <form className={styles.composer} onSubmit={sendMessage}>
+      <div className={styles.suggestions} role="group" aria-label="Подсказки для сообщения">
+        {suggestions.map(({ label, text }) => (
+          <button
+            key={label}
+            type="button"
+            disabled={sending}
+            onClick={() => {
+              setDraft(text);
+              input.current?.focus();
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <label htmlFor="message">Сообщение</label>
       <div className={styles.controls}>
         <textarea
+          ref={input}
           id="message"
           rows={2}
           placeholder="Введите сообщение"
